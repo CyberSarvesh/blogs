@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="en" class="no-js" data-theme="dark" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The night before the deadline, I made the graph show its work · Sarvesh Mohite</title><meta name="description" content="Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote."><link rel="canonical" href="https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Sarvesh's blog" href="/rss.xml"><link rel="sitemap" href="/sitemap-index.xml"><meta name="theme-color" content="#07090c"><meta property="og:type" content="article"><meta property="og:title" content="The night before the deadline, I made the graph show its work · Sarvesh Mohite"><meta property="og:description" content="Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote."><meta property="og:url" content="https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/"><meta property="og:site_name" content="Sarvesh Mohite"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="The night before the deadline, I made the graph show its work · Sarvesh Mohite"><meta name="twitter:description" content="Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote."><meta name="author" content="Sarvesh Mohite"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://sarveshmohite.me/#website","url":"https://sarveshmohite.me/","name":"Sarvesh Mohite","alternateName":["CyberSarvesh","sarveshmohite.me"],"publisher":{"@id":"https://sarveshmohite.me/#person"}},{"@type":"Person","@id":"https://sarveshmohite.me/#person","name":"Sarvesh Mohite","alternateName":"CyberSarvesh","url":"https://sarveshmohite.me/","jobTitle":"Software Engineer","address":{"@type":"PostalAddress","addressLocality":"Mumbai","addressCountry":"IN"},"sameAs":["https://www.linkedin.com/in/sarvesh-mohite-0a6344251/","https://github.com/CyberSarvesh","https://leetcode.com/u/darth_sarvesh/","https://www.hackerrank.com/sarveshmohite201"],"worksFor":[{"@type":"Organization","name":"Neurohue Therapeutics"}],"alumniOf":[{"@type":"CollegeOrUniversity","name":"Sardar Patel Institute of Technology (SPIT)"}]},{"@type":"BlogPosting","@id":"https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/#post","headline":"The night before the deadline, I made the graph show its work","description":"Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote.","url":"https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/","mainEntityOfPage":"https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/","datePublished":"2026-12-12T00:00:00.000Z","dateModified":"2026-12-12T00:00:00.000Z","keywords":"relate, vector-search, hackathon, rust","author":{"@id":"https://sarveshmohite.me/#person"},"publisher":{"@id":"https://sarveshmohite.me/#person"},"isPartOf":{"@id":"https://sarveshmohite.me/#website"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sarveshmohite.me/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://blog.sarveshmohite.me/"},{"@type":"ListItem","position":3,"name":"The night before the deadline, I made the graph show its work","item":"https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/"}]}]}</script><meta name="generator" content="Astro v7.4.12"><script>
+      (() => {
+        const apply = () => {
+          let t = null;
+          try { t = localStorage.getItem('theme'); } catch {}
+          if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          document.documentElement.dataset.theme = t;
+          document.documentElement.classList.remove('no-js');
+          // Skip the boot intro (and start hero animations at once) after the first visit.
+          let booted = false;
+          try { booted = sessionStorage.getItem('booted') === '1'; } catch {}
+          // Automated browsers (AI agents, crawlers, screenshot tools) get the same page
+          // without the boot intro or scroll-reveal, so nothing is hidden from them.
+          const bot = navigator.webdriver ||
+            /bot|crawl|spider|slurp|headless|lighthouse|GPTBot|ChatGPT|Claude|Anthropic|Perplexity|Google-Extended|CCBot|Bytespider|Applebot/i.test(navigator.userAgent);
+          if (bot) {
+            booted = true;
+            document.documentElement.classList.add('static');
+          }
+          if (booted || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('booted');
+          }
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.cRmvXsZP.js"></script><link rel="stylesheet" href="/_astro/Base.btdXfnBs.css"><link rel="stylesheet" href="/_astro/_..CHtkLoya.css"><script type="module" src="/_astro/page.CFYkGvk_.js"></script><style>[data-astro-transition-scope="astro-sj7yunko-1"] { view-transition-name: post-lumen-the-night-before-the-deadline; }@layer astro { ::view-transition-old(post-lumen-the-night-before-the-deadline) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-lumen-the-night-before-the-deadline) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-lumen-the-night-before-the-deadline) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-lumen-the-night-before-the-deadline) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>Skip to content</a><div class="cursor-glow" aria-hidden="true" data-astro-cid-hkbrpulz></div><header data-astro-transition-persist="nav" class="nav" data-astro-cid-wpvy4v7s><div class="wrap bar" data-astro-cid-wpvy4v7s><a class="logo" href="https://sarveshmohite.me/" aria-label="Sarvesh Mohite, home" data-astro-cid-wpvy4v7s><span class="u" data-astro-cid-wpvy4v7s>sarvesh</span><span class="at" data-astro-cid-wpvy4v7s>@</span><span class="h" data-astro-cid-wpvy4v7s>mohite</span><span class="c" data-astro-cid-wpvy4v7s>:~/blog$</span><span class="caret" aria-hidden="true" data-astro-cid-wpvy4v7s></span></a><nav aria-label="Primary" data-astro-cid-wpvy4v7s><ul data-astro-cid-wpvy4v7s><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/about/" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>about</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/projects/" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>projects</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#stack" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>stack</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#shell" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>shell</a></li><li data-astro-cid-wpvy4v7s><a href="/" class="active" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>blog</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#contact" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>contact</a></li></ul></nav><div class="tools" data-astro-cid-wpvy4v7s><button class="icon-btn kbar" type="button" data-open-palette aria-label="Open command palette" data-astro-cid-wpvy4v7s><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" data-astro-cid-wpvy4v7s><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 17l6-6-6-6M12 19h8" data-astro-cid-wpvy4v7s></path></svg><kbd data-astro-cid-wpvy4v7s>Ctrl K</kbd></button><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light and dark theme" data-astro-cid-wpvy4v7s><svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" data-astro-cid-wpvy4v7s><circle cx="12" cy="12" r="4" fill="currentColor" data-astro-cid-wpvy4v7s></circle><g stroke="currentColor" stroke-width="2" stroke-linecap="round" data-astro-cid-wpvy4v7s><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" data-astro-cid-wpvy4v7s></path></g></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" data-astro-cid-wpvy4v7s><path fill="currentColor" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" data-astro-cid-wpvy4v7s></path></svg></button></div></div></header><script type="module">function e(){let e=document.documentElement,t=e.dataset.theme===`light`?`dark`:`light`,n=()=>{e.dataset.theme=t;try{localStorage.setItem(`theme`,t)}catch{}},r=document;r.startViewTransition&&!matchMedia(`(prefers-reduced-motion: reduce)`).matches?r.startViewTransition(n):n()}if(window.__toggleTheme=e,!window.__navInit){window.__navInit=!0,document.addEventListener(`click`,t=>{t.target.closest(`[data-theme-toggle]`)&&e()});let t=0;window.addEventListener(`scroll`,()=>{let e=window.scrollY,n=document.querySelector(`.nav`);n?.classList.toggle(`scrolled`,e>8),n?.classList.toggle(`hide`,e>400&&e>t),t=e},{passive:!0})}</script><main id="main" data-astro-cid-hkbrpulz><div class="progress" aria-hidden="true" data-astro-cid-3vzhc3g7></div><article class="wrap post" data-astro-cid-3vzhc3g7><header class="head" data-astro-cid-3vzhc3g7><a class="back mono" href="/" data-astro-cid-3vzhc3g7>← cd ..</a><div class="meta mono" data-astro-cid-3vzhc3g7><time datetime="2026-12-12T00:00:00.000Z" data-astro-cid-3vzhc3g7>12 Dec 2026</time><span data-astro-cid-3vzhc3g7>·</span><span data-astro-cid-3vzhc3g7>5 min read</span></div><h1 data-astro-transition-scope="astro-sj7yunko-1" data-astro-cid-3vzhc3g7>The night before the deadline, I made the graph show its work</h1><p class="desc" data-astro-cid-3vzhc3g7>Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote.</p><ul class="tags mono" data-astro-cid-3vzhc3g7><li data-astro-cid-3vzhc3g7><a href="/tags/relate/" data-astro-cid-3vzhc3g7>#relate</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/vector-search/" data-astro-cid-3vzhc3g7>#vector-search</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/hackathon/" data-astro-cid-3vzhc3g7>#hackathon</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/rust/" data-astro-cid-3vzhc3g7>#rust</a></li></ul></header><div class="layout" data-astro-cid-3vzhc3g7><aside class="toc mono" aria-label="On this page" data-astro-cid-3vzhc3g7><p data-astro-cid-3vzhc3g7>on this page</p><ol data-astro-cid-3vzhc3g7><li class="d2" data-astro-cid-3vzhc3g7><a href="#what-a-stranger-would-have-got" data-toc="what-a-stranger-would-have-got" data-astro-cid-3vzhc3g7>What a stranger would have got</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-empty-reply" data-toc="the-empty-reply" data-astro-cid-3vzhc3g7>The empty reply</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#it-uses-a-graph-is-a-claim-show-it" data-toc="it-uses-a-graph-is-a-claim-show-it" data-astro-cid-3vzhc3g7>“It uses a graph” is a claim. Show it.</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#vector-search-after-midnight" data-toc="vector-search-after-midnight" data-astro-cid-3vzhc3g7>Vector search, after midnight</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-last-bug-was-in-the-screenshot" data-toc="the-last-bug-was-in-the-screenshot" data-astro-cid-3vzhc3g7>The last bug was in the screenshot</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#checking-it-like-a-stranger" data-toc="checking-it-like-a-stranger" data-astro-cid-3vzhc3g7>Checking it like a stranger</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#honest-limits" data-toc="honest-limits" data-astro-cid-3vzhc3g7>Honest limits</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#vote-for-it-if-you-like-it" data-toc="vote-for-it-if-you-like-it" data-astro-cid-3vzhc3g7>Vote for it, if you like it</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#what-id-add-next" data-toc="what-id-add-next" data-astro-cid-3vzhc3g7>What I’d add next</a></li></ol></aside><div class="prose" data-astro-cid-3vzhc3g7><p>The deadline was 7:30 in the morning on 12 December. The app <a href="../lumen-broke-when-i-used-it/">worked for me</a>. The two
+days before that were about whether it would work for somebody else.</p>
+<h2 id="what-a-stranger-would-have-got">What a stranger would have got</h2>
+<p>Building an installer found things that running from source never would.</p>
+<ul>
+<li><strong>An installed copy opened empty.</strong> It looked for its database and notes next to wherever it was launched from. Data
+now lives in the app’s data folder, and the sample graph is built into the binary.</li>
+<li><strong>The installer was packing my own notes.</strong> The browser preview bundles notes at build time, so every build swept up
+whatever was in <code>vault/</code>, including private ones. Caught before anything was released.</li>
+<li><strong>Asking to add an idea could reset it.</strong> The tool used to add concepts would overwrite one that already existed, and
+your mastery was reset.</li>
+</ul>
+<p>New users also get a choice now: explore the sample learner, or start from an empty sky that grows as you ask.</p>
+<p><img src="/media/lumen/empty.jpg" alt="A new map after one question"></p>
+<h2 id="the-empty-reply">The empty reply</h2>
+<p>Sometimes, right after setting a quiz card, the model ended its turn with nothing at all. Lumen showed an error and
+threw away the whole turn, including the lesson you could see. The fix is small and I think the shape of it is right:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="rust"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#DCBDFB"> on_empty_reply</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">(already_retried</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50"> bool</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">, tools_ran_this_turn</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50"> bool</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">-&gt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50"> EmptyReply</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">    if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067"> !</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">already_retried {</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50">        EmptyReply</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50">Retry</span><span style="--shiki-light:#6A737D;--shiki-dark:#768390">           // usually a one-off</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">    } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">else</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067"> if</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> tools_ran_this_turn {</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50">        EmptyReply</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50">EndQuietly</span><span style="--shiki-light:#6A737D;--shiki-dark:#768390">      // the lesson and card are already on screen</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">    } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">else</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> {</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50">        EmptyReply</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50">Fail</span><span style="--shiki-light:#6A737D;--shiki-dark:#768390">            // nothing was said: tell the learner</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">    }</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">}</span></span></code></pre>
+<h2 id="it-uses-a-graph-is-a-claim-show-it">“It uses a graph” is a claim. Show it.</h2>
+<p>Lumen used Relate everywhere and you couldn’t see any of it. A judge, or anyone, had to take my word.</p>
+<p>So the graph layer now records every statement a tool runs, and each reply carries a quiet line such as
+<strong>“8 Cypher queries”</strong>. Open it and you get the real openCypher, its parameters, the rows returned, the time taken, and a
+mark if it changed the graph. It is recorded from the actual calls, and the model never sees it.</p>
+<p><img src="/media/lumen/cypher.jpg" alt="The lesson trace opened to show the openCypher the tutor ran, with parameters, row counts and timings"></p>
+<p>For people who won’t build a desktop app, <code>npm run inspect</code> copies the database and runs four queries on it in about
+thirty seconds, with no key.</p>
+<h2 id="vector-search-after-midnight">Vector search, after midnight</h2>
+<p>With a few hours left I made a throwaway branch to find out how much work vector search would be. Far less than I
+expected: the pinned version of Relate already had vector indexes, and it took about an hour to have it working in the
+tutor.</p>
+<p>Each sample idea gets an embedding, stored on its node. What I like is that one statement asks about <strong>meaning</strong> and
+<strong>structure</strong> together:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="cypher"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">MATCH</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> (c:Concept </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">{</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">:</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> $id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">}</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">)</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">CALL</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> db.index.vector.queryNodes(</span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">'concept_embeddings'</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">, $pool, $q) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">YIELD</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> node, score</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">WHERE</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> node.id </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">&lt;&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> $id </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">AND</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> node.subject </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">&lt;&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> c.subject</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">WITH</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> c, node, score </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">ORDER BY</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> score </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">DESC</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067"> LIMIT</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> $k</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">OPTIONAL </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">MATCH</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> p </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">=</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> shortestPath((c)</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">-</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">*</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">..4</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">]</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">-</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">(node))</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">RETURN</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> node.id, node.name, node.subject, score, </span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">length</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">(p) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">AS</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> hops</span></span></code></pre>
+<figure class="lm3" role="img" aria-label="An idea&#x27;s stored embedding is looked up in a Relate vector index. Hits from the same subject are dropped, shortestPath counts the links between each hit and the idea, and close ideas two or more links away are shown as bridges.">
+<style>
+.lm3{margin:0 0 1.6em;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--panel),var(--bg-2));box-shadow:var(--shadow);font-family:var(--font-mono)}
+.lm3-head,.lm3-key{display:flex;align-items:center;gap:.45rem 1.1rem;padding:.65rem .9rem;font-size:.72rem;line-height:1.5;color:var(--ink-3)}
+.lm3-head{border-bottom:1px solid var(--line)}
+.lm3-key{border-top:1px solid var(--line);flex-wrap:wrap}
+.lm3-lights{display:flex;gap:6px}
+.lm3-lights i{width:10px;height:10px;border-radius:50%;background:#28c840}
+.lm3-lights i:first-child{background:#ff5f57}
+.lm3-lights i:nth-child(2){background:#febc2e}
+.lm3-key i{display:inline-block;width:8px;height:8px;margin-right:.45rem;border-radius:50%;background:var(--c)}
+.lm3 svg{display:block;width:100%;height:auto}
+.lm3 .lm3-s{display:none}
+.lm3 text{font:600 14px var(--font-mono);fill:var(--ink);text-anchor:middle}
+.lm3 text.sub{font-size:10.5px;font-weight:400;fill:var(--ink-2)}
+.lm3 text.lbl{font-size:10.5px;font-weight:500;fill:var(--c)}
+.lm3 text.start{text-anchor:start}
+.lm3 text.end{text-anchor:end}
+.lm3 .box{fill:var(--panel-2);stroke:var(--line-2);stroke-width:1.2}
+.lm3 .truth{fill:color-mix(in srgb,var(--accent) 10%,var(--panel-2));stroke:var(--accent)}
+.lm3 .bad-box{fill:color-mix(in srgb,var(--warn) 10%,var(--panel-2));stroke:var(--warn);stroke-dasharray:5 4}
+.lm3 .shade{fill:color-mix(in srgb,#8b7cf6 16%,var(--panel-2));stroke:#8b7cf6}
+.lm3 .wire{fill:none;stroke:var(--c);stroke-width:1.4;opacity:.55}
+.lm3 .dash{stroke-dasharray:4 4}
+.lm3 .dot{fill:var(--c)}
+.lm3 .ok{--c:var(--accent)}
+.lm3 .bad{--c:var(--warn)}
+.lm3 .net{--c:var(--info)}
+.lm3 .mix{--c:#8b7cf6}
+@media (max-width:600px){.lm3 .lm3-l{display:none}.lm3 .lm3-s{display:block}}
+@media (prefers-reduced-motion:reduce){.lm3 .dot{display:none}}
+</style>
+<div class="lm3-head"><span class="lm3-lights"><i></i><i></i><i></i></span><span>lumen · meaning first, then structure</span></div>
+<svg class="lm3-l" viewBox="0 0 680 226" aria-hidden="true" focusable="false">
+<g class="ok"><path class="wire" d="M204 46L245 46"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M204 46L245 46"/></circle>
+</g>
+<g class="net"><path class="wire" d="M435 46L476 46"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" path="M435 46L476 46"/></circle>
+</g>
+<g class="net"><path class="wire" d="M571 76L571 150"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.9s" repeatCount="indefinite" path="M571 76L571 150"/></circle>
+<text class="lbl end" x="563" y="118">nearest 40</text>
+</g>
+<g class="ok"><path class="wire" d="M476 180L435 180"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.3s" repeatCount="indefinite" path="M476 180L435 180"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M245 180L204 180"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.7s" repeatCount="indefinite" path="M245 180L204 180"/></circle>
+</g>
+<rect class="box " x="14" y="16" width="190" height="60" rx="10"/>
+<text x="109.0" y="43.0">an idea</text>
+<text class="sub" x="109.0" y="61.0">say, Chain Rule</text>
+<rect class="box " x="245" y="16" width="190" height="60" rx="10"/>
+<text x="340.0" y="43.0">its embedding</text>
+<text class="sub" x="340.0" y="61.0">stored on the node</text>
+<rect class="box truth" x="476" y="16" width="190" height="60" rx="10"/>
+<text x="571.0" y="43.0">vector index</text>
+<text class="sub" x="571.0" y="61.0">cosine, exact scan</text>
+<rect class="box " x="476" y="150" width="190" height="60" rx="10"/>
+<text x="571.0" y="177.0">other subjects</text>
+<text class="sub" x="571.0" y="195.0">drop the same one</text>
+<rect class="box truth" x="245" y="150" width="190" height="60" rx="10"/>
+<text x="340.0" y="177.0">shortestPath</text>
+<text class="sub" x="340.0" y="195.0">hops on your map</text>
+<rect class="box " x="14" y="150" width="190" height="60" rx="10"/>
+<text x="109.0" y="177.0">a bridge</text>
+<text class="sub" x="109.0" y="195.0">close, 2+ links away</text>
+</svg>
+<svg class="lm3-s" viewBox="0 0 340 464" aria-hidden="true" focusable="false">
+<g class="ok"><path class="wire" d="M170 68L170 92"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M170 68L170 92"/></circle>
+</g>
+<g class="net"><path class="wire" d="M170 144L170 168"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" path="M170 144L170 168"/></circle>
+</g>
+<g class="net"><path class="wire" d="M170 220L170 244"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.9s" repeatCount="indefinite" path="M170 220L170 244"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M170 296L170 320"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.3s" repeatCount="indefinite" path="M170 296L170 320"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M170 372L170 396"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.7s" repeatCount="indefinite" path="M170 372L170 396"/></circle>
+</g>
+<rect class="box " x="40" y="16" width="260" height="52" rx="10"/>
+<text x="170.0" y="39.0">an idea</text>
+<text class="sub" x="170.0" y="57.0">say, Chain Rule</text>
+<rect class="box " x="40" y="92" width="260" height="52" rx="10"/>
+<text x="170.0" y="115.0">its embedding</text>
+<text class="sub" x="170.0" y="133.0">stored on the node</text>
+<rect class="box truth" x="40" y="168" width="260" height="52" rx="10"/>
+<text x="170.0" y="191.0">vector index</text>
+<text class="sub" x="170.0" y="209.0">cosine, exact scan</text>
+<rect class="box " x="40" y="244" width="260" height="52" rx="10"/>
+<text x="170.0" y="267.0">other subjects</text>
+<text class="sub" x="170.0" y="285.0">drop the same one</text>
+<rect class="box truth" x="40" y="320" width="260" height="52" rx="10"/>
+<text x="170.0" y="343.0">shortestPath</text>
+<text class="sub" x="170.0" y="361.0">hops on your map</text>
+<rect class="box " x="40" y="396" width="260" height="52" rx="10"/>
+<text x="170.0" y="419.0">a bridge</text>
+<text class="sub" x="170.0" y="437.0">close, 2+ links away</text>
+</svg>
+<div class="lm3-key"><span class="ok"><i></i>the graph</span><span class="net"><i></i>the vector index</span></div>
+</figure>
+<p><code>hops</code> is the useful column. Something close in meaning and one link away is old news. Close in meaning and three links
+away, or not connected at all, is a bridge you haven’t built yet. For Chain Rule it finds Backpropagation, which is
+already linked, then Acceleration, Velocity and Newton’s Second Law, which are not.</p>
+<p><img src="/media/lumen/similar.jpg" alt="Chain Rule selected on the map, with ideas close in meaning but not yet linked listed beside it"></p>
+<p>The first results were weaker than they look here. Almost every neighbour of Derivative was more maths, so I limited the
+search to other subjects. The scores all sit in a narrow band, about 0.90 to 0.95, so I show link distance beside them
+instead of pretending a 0.93 beats a 0.92 in any meaningful way.</p>
+<p>The embeddings are saved in the repo, so none of this needs a key.</p>
+<h2 id="the-last-bug-was-in-the-screenshot">The last bug was in the screenshot</h2>
+<p>After the vector work, a quiz card showed its answers as raw code: <code>\frac{dx}{dt} = \frac{dx}{dT} \cdot \frac{dT}{dt}</code>.
+The model had sent the options without <code>$...$</code> around them. The card now spots a bare formula and renders it, and
+the tutor is told to delimit every one. Same lesson as <a href="../lumen-broke-when-i-used-it/">part 2</a>, for the third time.</p>
+<h2 id="checking-it-like-a-stranger">Checking it like a stranger</h2>
+<p>The last thing that night was cloning the public repo into an empty folder and doing only what the README says.
+Install, inspect, tests, build, open the database, run the vector query, load the preview. All of it passed.</p>
+<table>
+<thead>
+<tr>
+<th>what there is, at the deadline</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ideas and links in the sample</td>
+<td>63 and 94</td>
+</tr>
+<tr>
+<td>subjects</td>
+<td>maths, physics, chemistry, AI</td>
+</tr>
+<tr>
+<td>tests</td>
+<td>187 front end, 53 Rust</td>
+</tr>
+<tr>
+<td>commits</td>
+<td>133</td>
+</tr>
+<tr>
+<td>where it has run</td>
+<td>Windows only</td>
+</tr>
+</tbody>
+</table>
+<h2 id="honest-limits">Honest limits</h2>
+<ul>
+<li><strong>Windows only so far.</strong> macOS and Linux are untested.</li>
+<li><strong>You bring your own model key</strong> for the real tutor. The browser preview is scripted and does not run Relate.</li>
+<li><strong>Ideas you add yourself have no embedding yet</strong>, so vector search covers the sample.</li>
+<li><strong>The sample learner is made up.</strong> I haven’t shown this helps anyone learn faster. That would need real learners and
+more than a week.</li>
+</ul>
+<h2 id="vote-for-it-if-you-like-it">Vote for it, if you like it</h2>
+<p><img src="/media/lumen/demo.gif" alt="Lumen in motion: the map, a misconception’s shadow, and a lesson"></p>
+<p>The hackathon has a <strong>Community Choice</strong> award, five winners decided by votes. Voting is on Devpost and was showing five
+days left when I wrote this on 12 December, so sooner is better:</p>
+<ul>
+<li><strong><a href="https://devpost.com/software/lumen-see-what-you-really-understand">Lumen on Devpost</a></strong>: the entry and screenshots</li>
+<li><strong><a href="https://relate.devpost.com/project-gallery">The project gallery</a></strong>: every other entry, several of them very good</li>
+<li><strong><a href="https://youtu.be/zEK3Y7GrF4Q">The demo video</a></strong>: under two minutes, narrated by an ElevenLabs voice</li>
+<li><strong><a href="https://github.com/CyberSarvesh/lumen">The code</a></strong>: a star helps too</li>
+</ul>
+<h2 id="what-id-add-next">What I’d add next</h2>
+<ul>
+<li>A <strong>“link these”</strong> button on the close-in-meaning pairs.</li>
+<li><strong>Embeddings for new ideas</strong>, so your own map gets the search.</li>
+<li><strong>A release anyone can download</strong>, and builds for macOS and Linux.</li>
+</ul>
+<p>Whatever the results say, I’m keeping this one. It started as a hackathon entry and ended as something I want to learn
+with.</p>
+<blockquote>
+<p>A tutor that remembers what you misunderstood is more useful than one that explains things well twice.</p>
+</blockquote>
+<p>If you try it and it gets your map wrong, <a href="https://github.com/CyberSarvesh/lumen/issues">that’s the issue</a> I most want to
+read.</p>
+</div></div><footer class="end" data-astro-cid-3vzhc3g7><p class="sig mono" data-astro-cid-3vzhc3g7><span class="accent" data-astro-cid-3vzhc3g7>EOF</span> · written by Sarvesh Mohite. Spotted a bug? <a href="mailto:sarveshmohite2005@gmail.com?subject=Re%3A%20The%20night%20before%20the%20deadline%2C%20I%20made%20the%20graph%20show%20its%20work" data-astro-cid-3vzhc3g7>send a patch</a>.</p><nav class="pn" aria-label="More posts" data-astro-cid-3vzhc3g7><span data-astro-cid-3vzhc3g7></span><a class="older" href="/lumen-broke-when-i-used-it/" data-astro-cid-3vzhc3g7><span class="mono" data-astro-cid-3vzhc3g7>older →</span>It worked, until I used it as a learner</a></nav></footer></article></main><footer class="foot" data-astro-cid-jo6i4kqk><div class="wrap row" data-astro-cid-jo6i4kqk><p class="mono" data-astro-cid-jo6i4kqk><span class="accent" data-astro-cid-jo6i4kqk>●</span> all systems nominal · PID 1 · runlevel: caffeinated</p><ul class="mono" data-astro-cid-jo6i4kqk><li data-astro-cid-jo6i4kqk><a href="https://sarveshmohite.me/about/" data-astro-cid-jo6i4kqk>about</a></li><li data-astro-cid-jo6i4kqk><a href="https://github.com/CyberSarvesh" data-astro-cid-jo6i4kqk>github</a></li><li data-astro-cid-jo6i4kqk><a href="https://www.linkedin.com/in/sarvesh-mohite-0a6344251/" data-astro-cid-jo6i4kqk>linkedin</a></li><li data-astro-cid-jo6i4kqk><a href="/" data-astro-cid-jo6i4kqk>blog</a></li><li data-astro-cid-jo6i4kqk><a href="/rss.xml" data-astro-cid-jo6i4kqk>rss</a></li><li data-astro-cid-jo6i4kqk><a href="https://sarveshmohite.me/#contact" data-astro-cid-jo6i4kqk>contact</a></li></ul><p class="mono muted" data-astro-cid-jo6i4kqk>© 2026 Sarvesh Mohite. Built with Astro.</p></div></footer><dialog data-astro-transition-persist="palette" class="palette" aria-label="Command palette" data-palette data-astro-cid-n5udgzh5><div class="box" data-astro-cid-n5udgzh5><div class="search" data-astro-cid-n5udgzh5><span class="mono accent" data-astro-cid-n5udgzh5>❯</span><input type="text" placeholder="Jump to a section, post or repo…" aria-label="Search commands" autocomplete="off" spellcheck="false" data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>esc</kbd></div><ul role="listbox" data-astro-cid-n5udgzh5><li role="option" data-group="go to" data-href="https://sarveshmohite.me/" data-label="home  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Home</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#experience" data-label="experience work &amp; education go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Experience</span><span class="h" data-astro-cid-n5udgzh5>work &amp; education</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#work" data-label="work projects go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Work</span><span class="h" data-astro-cid-n5udgzh5>projects</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#stack" data-label="stack  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Stack</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#shell" data-label="shell interactive terminal go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Shell</span><span class="h" data-astro-cid-n5udgzh5>interactive terminal</span></li><li role="option" data-group="go to" data-href="/" data-label="blog  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Blog</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#contact" data-label="contact  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Contact</span></li><li role="option" data-group="posts" data-href="/lumen-the-night-before-the-deadline/" data-label="the night before the deadline, i made the graph show its work  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>The night before the deadline, I made the graph show its work</span></li><li role="option" data-group="posts" data-href="/lumen-broke-when-i-used-it/" data-label="it worked, until i used it as a learner  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>It worked, until I used it as a learner</span></li><li role="option" data-group="posts" data-href="/lumen-a-tutor-that-remembers/" data-label="explaining it again will not help if the mistake is older  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>Explaining it again will not help if the mistake is older</span></li><li role="option" data-group="posts" data-href="/building-u2md/" data-label="my coding agent kept re-reading the internet  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>My coding agent kept re-reading the internet</span></li><li role="option" data-group="posts" data-href="/building-tuinime/" data-label="my terminal has movie posters now  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>My terminal has movie posters now</span></li><li role="option" data-group="posts" data-href="/hello-world/" data-label="hello, world (from pid 1)  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>hello, world (from PID 1)</span></li><li role="option" data-group="posts" data-href="/never-send-email-in-a-request/" data-label="my api never sends emails (and yours shouldn’t either)  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>My API never sends emails (and yours shouldn’t either)</span></li><li role="option" data-group="posts" data-href="/building-taskforge/" data-label="my job queue said completed. it was lying.  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>My job queue said completed. It was lying.</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/TaskForge" data-label="taskforge distributed job processing repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>TaskForge</span><span class="h" data-astro-cid-n5udgzh5>Distributed job processing</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/u2md" data-label="u2md docs site → agent-ready markdown repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>u2md</span><span class="h" data-astro-cid-n5udgzh5>Docs site → agent-ready Markdown</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/LogForge" data-label="logforge centralized logging repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>LogForge</span><span class="h" data-astro-cid-n5udgzh5>Centralized logging</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/LLM_OBSERVATORY" data-label="llm observatory look inside language models repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>LLM Observatory</span><span class="h" data-astro-cid-n5udgzh5>Look inside language models</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/lumen" data-label="lumen a tutor that remembers repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>Lumen</span><span class="h" data-astro-cid-n5udgzh5>A tutor that remembers</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/Relay" data-label="relay api management repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>Relay</span><span class="h" data-astro-cid-n5udgzh5>API management</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/NeuroVault" data-label="neurovault second brain repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>NeuroVault</span><span class="h" data-astro-cid-n5udgzh5>Second brain</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/TuiNime" data-label="tuinime anime in the terminal repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>TuiNime</span><span class="h" data-astro-cid-n5udgzh5>Anime in the terminal</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/SimpleShell" data-label="simpleshell a shell from scratch repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>SimpleShell</span><span class="h" data-astro-cid-n5udgzh5>A shell from scratch</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/ContradictionFinder" data-label="contradictionfinder rules before actions repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>ContradictionFinder</span><span class="h" data-astro-cid-n5udgzh5>Rules before actions</span></li><li role="option" data-group="actions" data-action="theme" data-label="toggle theme  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Toggle theme</span></li><li role="option" data-group="actions" data-action="email" data-label="copy email address sarveshmohite2005@gmail.com actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Copy email address</span><span class="h" data-astro-cid-n5udgzh5>sarveshmohite2005@gmail.com</span></li><li role="option" data-group="actions" data-href="https://github.com/CyberSarvesh" data-label="open github profile  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Open GitHub profile</span></li><li role="option" data-group="actions" data-href="https://www.linkedin.com/in/sarvesh-mohite-0a6344251/" data-label="open linkedin profile  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Open LinkedIn profile</span></li></ul><p class="empty mono" hidden data-astro-cid-n5udgzh5>no such command. try “blog”.</p><div class="foot mono" data-astro-cid-n5udgzh5><span data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>↑</kbd><kbd data-astro-cid-n5udgzh5>↓</kbd> move</span><span data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>↵</kbd> run</span><span class="toast" aria-live="polite" data-astro-cid-n5udgzh5></span></div></div></dialog><script type="module" src="/_astro/Palette.astro_astro_type_script_index_0_lang.BbvCKBh0.js"></script><script type="module">function e(){let e=document.querySelectorAll(`.reveal:not(.in)`);if(!(`IntersectionObserver`in window)){e.forEach(e=>e.classList.add(`in`));return}let t=new IntersectionObserver(e=>{for(let n of e)n.isIntersecting&&(n.target.classList.add(`in`),t.unobserve(n.target))},{rootMargin:`0px 0px -8% 0px`,threshold:.08});e.forEach(e=>t.observe(e))}if(document.addEventListener(`astro:page-load`,e),!window.__glow&&matchMedia(`(pointer: fine)`).matches){window.__glow=!0;let e=0,t=0,n=0;window.addEventListener(`pointermove`,r=>{e=r.clientX,t=r.clientY,n||=requestAnimationFrame(()=>{document.documentElement.style.setProperty(`--mx`,e+`px`),document.documentElement.style.setProperty(`--my`,t+`px`),n=0})},{passive:!0})}</script></body></html><script type="module">function e(){let e=document.querySelector(`.prose`);if(!e)return;let t=document.querySelector(`.progress`),n=()=>{let n=e.getBoundingClientRect(),r=n.height-innerHeight*.6,i=Math.min(1,Math.max(0,-n.top/Math.max(r,1)));t.style.transform=`scaleX(${i})`};addEventListener(`scroll`,n,{passive:!0}),document.addEventListener(`astro:before-swap`,()=>removeEventListener(`scroll`,n),{once:!0}),n(),e.querySelectorAll(`pre`).forEach(e=>{if(e.parentElement?.classList.contains(`code`))return;let t=document.createElement(`div`);t.className=`code`,e.replaceWith(t),t.appendChild(e);let n=e.dataset.language;if(n&&n!==`plaintext`){let e=document.createElement(`span`);e.className=`lang`,e.textContent=n,t.appendChild(e)}let r=document.createElement(`button`);r.type=`button`,r.className=`copy`,r.textContent=`copy`,r.onclick=async()=>{try{await navigator.clipboard.writeText(e.innerText)}catch{}r.textContent=`copied ✓`,setTimeout(()=>r.textContent=`copy`,1400)},t.appendChild(r)});let r=[...document.querySelectorAll(`[data-toc]`)];if(!r.length)return;let i=new IntersectionObserver(e=>{for(let t of e)t.isIntersecting&&r.forEach(e=>e.classList.toggle(`on`,e.dataset.toc===t.target.id))},{rootMargin:`-15% 0px -75% 0px`});e.querySelectorAll(`h2[id], h3[id]`).forEach(e=>i.observe(e))}document.addEventListener(`astro:page-load`,e);</script>

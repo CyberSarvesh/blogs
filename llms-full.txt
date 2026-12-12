@@ -2,6 +2,736 @@
 
 ---
 
+# The night before the deadline, I made the graph show its work
+
+URL: https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/
+Published: 2026-12-12
+Tags: relate, vector-search, hackathon, rust
+
+> Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote.
+
+The deadline was 7:30 in the morning on 12 December. The app [worked for me](../lumen-broke-when-i-used-it/). The two
+days before that were about whether it would work for somebody else.
+
+## What a stranger would have got
+
+Building an installer found things that running from source never would.
+
+- **An installed copy opened empty.** It looked for its database and notes next to wherever it was launched from. Data
+  now lives in the app's data folder, and the sample graph is built into the binary.
+- **The installer was packing my own notes.** The browser preview bundles notes at build time, so every build swept up
+  whatever was in `vault/`, including private ones. Caught before anything was released.
+- **Asking to add an idea could reset it.** The tool used to add concepts would overwrite one that already existed, and
+  your mastery was reset.
+
+New users also get a choice now: explore the sample learner, or start from an empty sky that grows as you ask.
+
+![A new map after one question](https://blog.sarveshmohite.me/media/lumen/empty.jpg)
+
+## The empty reply
+
+Sometimes, right after setting a quiz card, the model ended its turn with nothing at all. Lumen showed an error and
+threw away the whole turn, including the lesson you could see. The fix is small and I think the shape of it is right:
+
+```rust
+fn on_empty_reply(already_retried: bool, tools_ran_this_turn: bool) -> EmptyReply {
+    if !already_retried {
+        EmptyReply::Retry           // usually a one-off
+    } else if tools_ran_this_turn {
+        EmptyReply::EndQuietly      // the lesson and card are already on screen
+    } else {
+        EmptyReply::Fail            // nothing was said: tell the learner
+    }
+}
+```
+
+## "It uses a graph" is a claim. Show it.
+
+Lumen used Relate everywhere and you couldn't see any of it. A judge, or anyone, had to take my word.
+
+So the graph layer now records every statement a tool runs, and each reply carries a quiet line such as
+**"8 Cypher queries"**. Open it and you get the real openCypher, its parameters, the rows returned, the time taken, and a
+mark if it changed the graph. It is recorded from the actual calls, and the model never sees it.
+
+![The lesson trace opened to show the openCypher the tutor ran, with parameters, row counts and timings](https://blog.sarveshmohite.me/media/lumen/cypher.jpg)
+
+For people who won't build a desktop app, `npm run inspect` copies the database and runs four queries on it in about
+thirty seconds, with no key.
+
+## Vector search, after midnight
+
+With a few hours left I made a throwaway branch to find out how much work vector search would be. Far less than I
+expected: the pinned version of Relate already had vector indexes, and it took about an hour to have it working in the
+tutor.
+
+Each sample idea gets an embedding, stored on its node. What I like is that one statement asks about **meaning** and
+**structure** together:
+
+```cypher
+MATCH (c:Concept {id: $id})
+CALL db.index.vector.queryNodes('concept_embeddings', $pool, $q) YIELD node, score
+WHERE node.id <> $id AND node.subject <> c.subject
+WITH c, node, score ORDER BY score DESC LIMIT $k
+OPTIONAL MATCH p = shortestPath((c)-[*..4]-(node))
+RETURN node.id, node.name, node.subject, score, length(p) AS hops
+```
+
+<figure class="lm3" role="img" aria-label="An idea&#x27;s stored embedding is looked up in a Relate vector index. Hits from the same subject are dropped, shortestPath counts the links between each hit and the idea, and close ideas two or more links away are shown as bridges.">
+<style>
+.lm3{margin:0 0 1.6em;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--panel),var(--bg-2));box-shadow:var(--shadow);font-family:var(--font-mono)}
+.lm3-head,.lm3-key{display:flex;align-items:center;gap:.45rem 1.1rem;padding:.65rem .9rem;font-size:.72rem;line-height:1.5;color:var(--ink-3)}
+.lm3-head{border-bottom:1px solid var(--line)}
+.lm3-key{border-top:1px solid var(--line);flex-wrap:wrap}
+.lm3-lights{display:flex;gap:6px}
+.lm3-lights i{width:10px;height:10px;border-radius:50%;background:#28c840}
+.lm3-lights i:first-child{background:#ff5f57}
+.lm3-lights i:nth-child(2){background:#febc2e}
+.lm3-key i{display:inline-block;width:8px;height:8px;margin-right:.45rem;border-radius:50%;background:var(--c)}
+.lm3 svg{display:block;width:100%;height:auto}
+.lm3 .lm3-s{display:none}
+.lm3 text{font:600 14px var(--font-mono);fill:var(--ink);text-anchor:middle}
+.lm3 text.sub{font-size:10.5px;font-weight:400;fill:var(--ink-2)}
+.lm3 text.lbl{font-size:10.5px;font-weight:500;fill:var(--c)}
+.lm3 text.start{text-anchor:start}
+.lm3 text.end{text-anchor:end}
+.lm3 .box{fill:var(--panel-2);stroke:var(--line-2);stroke-width:1.2}
+.lm3 .truth{fill:color-mix(in srgb,var(--accent) 10%,var(--panel-2));stroke:var(--accent)}
+.lm3 .bad-box{fill:color-mix(in srgb,var(--warn) 10%,var(--panel-2));stroke:var(--warn);stroke-dasharray:5 4}
+.lm3 .shade{fill:color-mix(in srgb,#8b7cf6 16%,var(--panel-2));stroke:#8b7cf6}
+.lm3 .wire{fill:none;stroke:var(--c);stroke-width:1.4;opacity:.55}
+.lm3 .dash{stroke-dasharray:4 4}
+.lm3 .dot{fill:var(--c)}
+.lm3 .ok{--c:var(--accent)}
+.lm3 .bad{--c:var(--warn)}
+.lm3 .net{--c:var(--info)}
+.lm3 .mix{--c:#8b7cf6}
+@media (max-width:600px){.lm3 .lm3-l{display:none}.lm3 .lm3-s{display:block}}
+@media (prefers-reduced-motion:reduce){.lm3 .dot{display:none}}
+</style>
+<div class="lm3-head"><span class="lm3-lights"><i></i><i></i><i></i></span><span>lumen · meaning first, then structure</span></div>
+<svg class="lm3-l" viewBox="0 0 680 226" aria-hidden="true" focusable="false">
+<g class="ok"><path class="wire" d="M204 46L245 46"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M204 46L245 46"/></circle>
+</g>
+<g class="net"><path class="wire" d="M435 46L476 46"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" path="M435 46L476 46"/></circle>
+</g>
+<g class="net"><path class="wire" d="M571 76L571 150"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.9s" repeatCount="indefinite" path="M571 76L571 150"/></circle>
+<text class="lbl end" x="563" y="118">nearest 40</text>
+</g>
+<g class="ok"><path class="wire" d="M476 180L435 180"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.3s" repeatCount="indefinite" path="M476 180L435 180"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M245 180L204 180"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.7s" repeatCount="indefinite" path="M245 180L204 180"/></circle>
+</g>
+<rect class="box " x="14" y="16" width="190" height="60" rx="10"/>
+<text x="109.0" y="43.0">an idea</text>
+<text class="sub" x="109.0" y="61.0">say, Chain Rule</text>
+<rect class="box " x="245" y="16" width="190" height="60" rx="10"/>
+<text x="340.0" y="43.0">its embedding</text>
+<text class="sub" x="340.0" y="61.0">stored on the node</text>
+<rect class="box truth" x="476" y="16" width="190" height="60" rx="10"/>
+<text x="571.0" y="43.0">vector index</text>
+<text class="sub" x="571.0" y="61.0">cosine, exact scan</text>
+<rect class="box " x="476" y="150" width="190" height="60" rx="10"/>
+<text x="571.0" y="177.0">other subjects</text>
+<text class="sub" x="571.0" y="195.0">drop the same one</text>
+<rect class="box truth" x="245" y="150" width="190" height="60" rx="10"/>
+<text x="340.0" y="177.0">shortestPath</text>
+<text class="sub" x="340.0" y="195.0">hops on your map</text>
+<rect class="box " x="14" y="150" width="190" height="60" rx="10"/>
+<text x="109.0" y="177.0">a bridge</text>
+<text class="sub" x="109.0" y="195.0">close, 2+ links away</text>
+</svg>
+<svg class="lm3-s" viewBox="0 0 340 464" aria-hidden="true" focusable="false">
+<g class="ok"><path class="wire" d="M170 68L170 92"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M170 68L170 92"/></circle>
+</g>
+<g class="net"><path class="wire" d="M170 144L170 168"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" path="M170 144L170 168"/></circle>
+</g>
+<g class="net"><path class="wire" d="M170 220L170 244"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.9s" repeatCount="indefinite" path="M170 220L170 244"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M170 296L170 320"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.3s" repeatCount="indefinite" path="M170 296L170 320"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M170 372L170 396"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.7s" repeatCount="indefinite" path="M170 372L170 396"/></circle>
+</g>
+<rect class="box " x="40" y="16" width="260" height="52" rx="10"/>
+<text x="170.0" y="39.0">an idea</text>
+<text class="sub" x="170.0" y="57.0">say, Chain Rule</text>
+<rect class="box " x="40" y="92" width="260" height="52" rx="10"/>
+<text x="170.0" y="115.0">its embedding</text>
+<text class="sub" x="170.0" y="133.0">stored on the node</text>
+<rect class="box truth" x="40" y="168" width="260" height="52" rx="10"/>
+<text x="170.0" y="191.0">vector index</text>
+<text class="sub" x="170.0" y="209.0">cosine, exact scan</text>
+<rect class="box " x="40" y="244" width="260" height="52" rx="10"/>
+<text x="170.0" y="267.0">other subjects</text>
+<text class="sub" x="170.0" y="285.0">drop the same one</text>
+<rect class="box truth" x="40" y="320" width="260" height="52" rx="10"/>
+<text x="170.0" y="343.0">shortestPath</text>
+<text class="sub" x="170.0" y="361.0">hops on your map</text>
+<rect class="box " x="40" y="396" width="260" height="52" rx="10"/>
+<text x="170.0" y="419.0">a bridge</text>
+<text class="sub" x="170.0" y="437.0">close, 2+ links away</text>
+</svg>
+<div class="lm3-key"><span class="ok"><i></i>the graph</span><span class="net"><i></i>the vector index</span></div>
+</figure>
+
+`hops` is the useful column. Something close in meaning and one link away is old news. Close in meaning and three links
+away, or not connected at all, is a bridge you haven't built yet. For Chain Rule it finds Backpropagation, which is
+already linked, then Acceleration, Velocity and Newton's Second Law, which are not.
+
+![Chain Rule selected on the map, with ideas close in meaning but not yet linked listed beside it](https://blog.sarveshmohite.me/media/lumen/similar.jpg)
+
+The first results were weaker than they look here. Almost every neighbour of Derivative was more maths, so I limited the
+search to other subjects. The scores all sit in a narrow band, about 0.90 to 0.95, so I show link distance beside them
+instead of pretending a 0.93 beats a 0.92 in any meaningful way.
+
+The embeddings are saved in the repo, so none of this needs a key.
+
+## The last bug was in the screenshot
+
+After the vector work, a quiz card showed its answers as raw code: `\frac{dx}{dt} = \frac{dx}{dT} \cdot \frac{dT}{dt}`.
+The model had sent the options without `$...$` around them. The card now spots a bare formula and renders it, and
+the tutor is told to delimit every one. Same lesson as [part 2](../lumen-broke-when-i-used-it/), for the third time.
+
+## Checking it like a stranger
+
+The last thing that night was cloning the public repo into an empty folder and doing only what the README says.
+Install, inspect, tests, build, open the database, run the vector query, load the preview. All of it passed.
+
+| what there is, at the deadline | |
+|---|---|
+| ideas and links in the sample | 63 and 94 |
+| subjects | maths, physics, chemistry, AI |
+| tests | 187 front end, 53 Rust |
+| commits | 133 |
+| where it has run | Windows only |
+
+## Honest limits
+
+- **Windows only so far.** macOS and Linux are untested.
+- **You bring your own model key** for the real tutor. The browser preview is scripted and does not run Relate.
+- **Ideas you add yourself have no embedding yet**, so vector search covers the sample.
+- **The sample learner is made up.** I haven't shown this helps anyone learn faster. That would need real learners and
+  more than a week.
+
+## Vote for it, if you like it
+
+![Lumen in motion: the map, a misconception's shadow, and a lesson](https://blog.sarveshmohite.me/media/lumen/demo.gif)
+
+The hackathon has a **Community Choice** award, five winners decided by votes. Voting is on Devpost and was showing five
+days left when I wrote this on 12 December, so sooner is better:
+
+- **[Lumen on Devpost](https://devpost.com/software/lumen-see-what-you-really-understand)**: the entry and screenshots
+- **[The project gallery](https://relate.devpost.com/project-gallery)**: every other entry, several of them very good
+- **[The demo video](https://youtu.be/zEK3Y7GrF4Q)**: under two minutes, narrated by an ElevenLabs voice
+- **[The code](https://github.com/CyberSarvesh/lumen)**: a star helps too
+
+## What I'd add next
+
+- A **"link these"** button on the close-in-meaning pairs.
+- **Embeddings for new ideas**, so your own map gets the search.
+- **A release anyone can download**, and builds for macOS and Linux.
+
+Whatever the results say, I'm keeping this one. It started as a hackathon entry and ended as something I want to learn
+with.
+
+> A tutor that remembers what you misunderstood is more useful than one that explains things well twice.
+
+If you try it and it gets your map wrong, [that's the issue](https://github.com/CyberSarvesh/lumen/issues) I most want to
+read.
+
+---
+
+# It worked, until I used it as a learner
+
+URL: https://blog.sarveshmohite.me/lumen-broke-when-i-used-it/
+Published: 2026-12-10
+Tags: relate, llm, rust, hackathon
+
+> Building Lumen, part 2: a live map, notes that sit inside the graph, instruments the tutor can drive, and the bugs that only showed up once a real model and a real person got involved.
+
+At the end of [day one](../lumen-a-tutor-that-remembers/) Lumen had a graph, a tutor, a grader and a night sky. All of
+it passed its tests. Then I spent a few days actually learning things with it.
+
+## A map you can move through
+
+The first sky was a picture. It became a canvas engine: pan and zoom, three layouts that morph into each other (rings, a
+live constellation, and a ladder), and filters for what is lit, ready next, fading or in shadow.
+
+The part I like most is **what if**. Pick an idea, pretend you mastered it, and watch the ripple: it names exactly which
+ideas would become ready. That is the graph answering a question a list of courses can't.
+
+Every change in mastery also writes a `MasteryPoint` node with how much, when and why, so an idea has a history and not
+just a number.
+
+## Notes that live on the map
+
+I didn't want notes in a silo, so they are plain Markdown files with `[[wiki links]]`, one per idea, in a folder you can
+open in Obsidian. The files stay the source of truth. Relate holds a **mirror** of their structure beside your ideas: a
+`Note` node per file, `ABOUT` the idea it covers, `LINKS_TO` other notes, `MENTIONS` ideas.
+
+That made backlinks a graph question. A link to an idea's name now finds the note about that idea even when the titles
+differ, which matching strings never managed.
+
+One rule I'd keep in any tool like this: the tutor may **create** notes, but it can only **suggest** edits to ones that
+exist. You see a diff and accept or reject it. Your own words are never overwritten by a model.
+
+![The notes room: a Chain Rule note with its backlinks and neighbourhood graph](https://blog.sarveshmohite.me/media/lumen/notes.jpg)
+
+## Instruments, not paragraphs
+
+Some things shouldn't be explained in text. So a lesson can hold a function plotter, a gradient descent visualiser and,
+once chemistry arrived, a reaction kinetics flask. The tutor can drive them with tool calls, and you can drag every
+slider yourself. It also draws graphs, circuits, particle worlds, fields and algorithm steps inside a reply.
+
+| physics: velocity | chemistry: reaction rate | AI: gradient descent |
+|:---:|:---:|:---:|
+| ![Function plotter with a tangent line](https://blog.sarveshmohite.me/media/lumen/plotter.jpg) | ![Reaction kinetics with particles and curves](https://blog.sarveshmohite.me/media/lumen/kinetics.jpg) | ![Gradient descent stepping down a loss curve](https://blog.sarveshmohite.me/media/lumen/descent.jpg) |
+
+Those three are the same idea. The slope you learn in maths is velocity, a reaction rate and the downhill step.
+
+Chemistry itself arrived as a **subject pack**: 15 ideas, from the atom to Gibbs free energy, applied in one
+transaction to a map that already exists. Reaction rate rests on the derivative, pH on the logarithm, enthalpy on
+conservation of energy. Nobody's progress is lost, and the new subject arrives already wired into the old ones.
+
+## Then a real model got involved
+
+Everything above passed tests. Here is what a live tutor did to it.
+
+| what happened | why |
+|---|---|
+| a circuit showed up as raw JSON | the model left out `"type"` |
+| replies came back completely empty | hidden thinking used up the whole output cap |
+| long lessons died after 20 messages | the history cut split a tool call from its result |
+| one quiz card turned the window black | the model left out the question text |
+| the saved API key vanished on restart | the key library was quietly storing it in memory |
+| simulations had finished before you saw them | they ran from the moment the reply arrived |
+
+The history one is my favourite. Long conversations get trimmed, and the trim kept "the last 16 messages". But a tool
+call and its result are two messages, and if the cut lands between them, the provider refuses the entire conversation.
+
+<figure class="lm2" role="img" aria-label="Two rows of five messages. Cutting a fixed number can separate a tool call from its result, which providers reject. Cutting at a learner&#x27;s message keeps every pair together.">
+<style>
+.lm2{margin:0 0 1.6em;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--panel),var(--bg-2));box-shadow:var(--shadow);font-family:var(--font-mono)}
+.lm2-head,.lm2-key{display:flex;align-items:center;gap:.45rem 1.1rem;padding:.65rem .9rem;font-size:.72rem;line-height:1.5;color:var(--ink-3)}
+.lm2-head{border-bottom:1px solid var(--line)}
+.lm2-key{border-top:1px solid var(--line);flex-wrap:wrap}
+.lm2-lights{display:flex;gap:6px}
+.lm2-lights i{width:10px;height:10px;border-radius:50%;background:#28c840}
+.lm2-lights i:first-child{background:#ff5f57}
+.lm2-lights i:nth-child(2){background:#febc2e}
+.lm2-key i{display:inline-block;width:8px;height:8px;margin-right:.45rem;border-radius:50%;background:var(--c)}
+.lm2 svg{display:block;width:100%;height:auto}
+.lm2 .lm2-s{display:none}
+.lm2 text{font:600 14px var(--font-mono);fill:var(--ink);text-anchor:middle}
+.lm2 text.sub{font-size:10.5px;font-weight:400;fill:var(--ink-2)}
+.lm2 text.lbl{font-size:10.5px;font-weight:500;fill:var(--c)}
+.lm2 text.start{text-anchor:start}
+.lm2 text.end{text-anchor:end}
+.lm2 .box{fill:var(--panel-2);stroke:var(--line-2);stroke-width:1.2}
+.lm2 .truth{fill:color-mix(in srgb,var(--accent) 10%,var(--panel-2));stroke:var(--accent)}
+.lm2 .bad-box{fill:color-mix(in srgb,var(--warn) 10%,var(--panel-2));stroke:var(--warn);stroke-dasharray:5 4}
+.lm2 .shade{fill:color-mix(in srgb,#8b7cf6 16%,var(--panel-2));stroke:#8b7cf6}
+.lm2 .wire{fill:none;stroke:var(--c);stroke-width:1.4;opacity:.55}
+.lm2 .dash{stroke-dasharray:4 4}
+.lm2 .dot{fill:var(--c)}
+.lm2 .ok{--c:var(--accent)}
+.lm2 .bad{--c:var(--warn)}
+.lm2 .net{--c:var(--info)}
+.lm2 .mix{--c:#8b7cf6}
+.lm2 .bad-t{--c:var(--warn)}
+.lm2 .ok-t{--c:var(--accent)}
+.lm2 .gone{fill:none;stroke:var(--line-2);stroke-dasharray:3 4;opacity:.5}
+@media (max-width:600px){.lm2 .lm2-l{display:none}.lm2 .lm2-s{display:block}}
+@media (prefers-reduced-motion:reduce){.lm2 .dot{display:none}}
+</style>
+<div class="lm2-head"><span class="lm2-lights"><i></i><i></i><i></i></span><span>lumen · trimming a long lesson</span></div>
+<svg class="lm2-l" viewBox="0 0 680 274" aria-hidden="true" focusable="false">
+<text class="lbl start bad-t" x="14" y="34">naive: keep the last three (dotted = cut off)</text>
+<rect class="box gone" x="14" y="44" width="124" height="56" rx="10"/>
+<text x="76.0" y="69.0">you</text>
+<text class="sub" x="76.0" y="87.0">question</text>
+<rect class="box gone" x="146" y="44" width="124" height="56" rx="10"/>
+<text x="208.0" y="69.0">tutor</text>
+<text class="sub" x="208.0" y="87.0">tool call</text>
+<rect class="box bad-box" x="278" y="44" width="124" height="56" rx="10"/>
+<text x="340.0" y="69.0">tool</text>
+<text class="sub" x="340.0" y="87.0">result</text>
+<rect class="box " x="410" y="44" width="124" height="56" rx="10"/>
+<text x="472.0" y="69.0">tutor</text>
+<text class="sub" x="472.0" y="87.0">lesson</text>
+<rect class="box " x="542" y="44" width="124" height="56" rx="10"/>
+<text x="604.0" y="69.0">you</text>
+<text class="sub" x="604.0" y="87.0">answer</text>
+<g class="bad"><path class="wire dash" d="M272 40L272 112"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M272 40L272 112"/></circle>
+<text class="lbl start" x="282" y="118">cut lands between call and result</text>
+</g>
+<text class="lbl start ok-t" x="14" y="166">fixed: start at something the learner said</text>
+<rect class="box truth" x="14" y="176" width="124" height="56" rx="10"/>
+<text x="76.0" y="201.0">you</text>
+<text class="sub" x="76.0" y="219.0">question</text>
+<rect class="box truth" x="146" y="176" width="124" height="56" rx="10"/>
+<text x="208.0" y="201.0">tutor</text>
+<text class="sub" x="208.0" y="219.0">tool call</text>
+<rect class="box truth" x="278" y="176" width="124" height="56" rx="10"/>
+<text x="340.0" y="201.0">tool</text>
+<text class="sub" x="340.0" y="219.0">result</text>
+<rect class="box truth" x="410" y="176" width="124" height="56" rx="10"/>
+<text x="472.0" y="201.0">tutor</text>
+<text class="sub" x="472.0" y="219.0">lesson</text>
+<rect class="box truth" x="542" y="176" width="124" height="56" rx="10"/>
+<text x="604.0" y="201.0">you</text>
+<text class="sub" x="604.0" y="219.0">answer</text>
+<g class="ok"><path class="wire" d="M14 244L666 244"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.6s" repeatCount="indefinite" path="M14 244L666 244"/></circle>
+<text class="lbl " x="340" y="262">kept from a real question onwards</text>
+</g>
+</svg>
+<svg class="lm2-s" viewBox="0 0 340 274" aria-hidden="true" focusable="false">
+<text class="lbl start bad-t" x="6" y="34">naive: keep the last three (dotted = cut off)</text>
+<rect class="box gone" x="6" y="44" width="60" height="56" rx="10"/>
+<text x="36.0" y="69.0">you</text>
+<text class="sub" x="36.0" y="87.0">ask</text>
+<rect class="box gone" x="73" y="44" width="60" height="56" rx="10"/>
+<text x="103.0" y="69.0">tutor</text>
+<text class="sub" x="103.0" y="87.0">call</text>
+<rect class="box bad-box" x="140" y="44" width="60" height="56" rx="10"/>
+<text x="170.0" y="69.0">tool</text>
+<text class="sub" x="170.0" y="87.0">result</text>
+<rect class="box " x="207" y="44" width="60" height="56" rx="10"/>
+<text x="237.0" y="69.0">tutor</text>
+<text class="sub" x="237.0" y="87.0">lesson</text>
+<rect class="box " x="274" y="44" width="60" height="56" rx="10"/>
+<text x="304.0" y="69.0">you</text>
+<text class="sub" x="304.0" y="87.0">reply</text>
+<g class="bad"><path class="wire dash" d="M136 40L136 112"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M136 40L136 112"/></circle>
+<text class="lbl start" x="144" y="118">cut splits a pair</text>
+</g>
+<text class="lbl start ok-t" x="6" y="166">fixed: start at a question</text>
+<rect class="box truth" x="6" y="176" width="60" height="56" rx="10"/>
+<text x="36.0" y="201.0">you</text>
+<text class="sub" x="36.0" y="219.0">ask</text>
+<rect class="box truth" x="73" y="176" width="60" height="56" rx="10"/>
+<text x="103.0" y="201.0">tutor</text>
+<text class="sub" x="103.0" y="219.0">call</text>
+<rect class="box truth" x="140" y="176" width="60" height="56" rx="10"/>
+<text x="170.0" y="201.0">tool</text>
+<text class="sub" x="170.0" y="219.0">result</text>
+<rect class="box truth" x="207" y="176" width="60" height="56" rx="10"/>
+<text x="237.0" y="201.0">tutor</text>
+<text class="sub" x="237.0" y="219.0">lesson</text>
+<rect class="box truth" x="274" y="176" width="60" height="56" rx="10"/>
+<text x="304.0" y="201.0">you</text>
+<text class="sub" x="304.0" y="219.0">reply</text>
+<g class="ok"><path class="wire" d="M6 244L334 244"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.6s" repeatCount="indefinite" path="M6 244L334 244"/></circle>
+<text class="lbl " x="170" y="262">nothing split</text>
+</g>
+</svg>
+<div class="lm2-key"><span class="bad"><i></i>a result with no call: refused</span><span class="ok"><i></i>accepted</span></div>
+</figure>
+
+The fix is to cut only at something the learner actually said:
+
+```rust
+/// Past `max` messages, keep about the last `keep`, but always start at
+/// something the learner said: cutting between a tool call and its result
+/// makes Gemini and Anthropic refuse the whole conversation.
+let from = messages.len().saturating_sub(keep);
+let start = (from..messages.len())
+    .find(|&i| is_learner_text(&messages[i]))
+    .or_else(|| (0..from).rev().find(|&i| is_learner_text(&messages[i])))
+    .unwrap_or(0);
+messages.split_off(start)
+```
+
+The black window taught a broader lesson. A model is an input you don't control. So every quiz card is now cleaned
+before it reaches the screen, every drawing sits inside its own error boundary that shows "Couldn't draw this" with the
+source, and the rest of the reply survives.
+
+## What I took from it
+
+- **Tests tell you the code does what you meant.** Using it tells you whether you meant the right thing.
+- **Treat model output like user input.** Validate it, and assume a field is missing.
+- **Fail in a small box.** One bad drawing should not take down a lesson.
+
+By the evening of the 10th it was something I would use. It was not yet something a stranger could install, which turned
+into a problem of its own. [Part 3](../lumen-the-night-before-the-deadline/) is the last two days.
+
+> The model will not read your types. Write code that doesn't mind.
+
+The code is [on GitHub](https://github.com/CyberSarvesh/lumen).
+
+---
+
+# Explaining it again will not help if the mistake is older
+
+URL: https://blog.sarveshmohite.me/lumen-a-tutor-that-remembers/
+Published: 2026-12-06
+Tags: rust, relate, graphs, hackathon
+
+> Building Lumen, part 1: a tutor that keeps what you know as a graph in Relate, so it can walk backwards from where you are stuck to where the trouble started.
+
+Say you are stuck on gradient descent. You ask a chatbot, and it explains gradient descent. You are still stuck, so you
+ask again, and it explains gradient descent in friendlier words.
+
+The real problem may be three steps back. Maybe you believe a derivative is the **height** of a curve, not its
+**slope**. No amount of gradient descent fixes that. The chatbot can't see it, because it answers the question you
+asked and has no idea what you have misunderstood.
+
+That is the thing I wanted to build for the [Relate by Neo4j Hackathon](https://relate.devpost.com/): a tutor that
+remembers what you know **and how the pieces depend on each other**. I called it
+[Lumen](https://github.com/CyberSarvesh/lumen). This is the first of three posts about the week, and it covers day one.
+
+_I built Lumen with AI coding agents doing much of the typing. The decisions, the testing and the mistakes in these
+posts are the parts worth reading._
+
+## Understanding is a graph, not a transcript
+
+A chat history records what was said. It doesn't record that tangent lines come before derivatives, that derivatives
+come before the chain rule, or that one wrong belief near the bottom is quietly holding up everything above it.
+
+Those are all questions about paths, so the learner's model is a graph. Ideas are nodes. `PREREQUISITE_OF` and
+`APPLIES_TO` are edges. A misconception is **a node of its own**, attached to the idea it is about, not a flag on a row.
+
+<figure class="lm1" role="img" aria-label="A concept graph. Limit and Tangent Line lead into Derivative, which carries a misconception. Its shadow spreads to Chain Rule, Gradient Descent and Velocity, which rest on or use it.">
+<style>
+.lm1{margin:0 0 1.6em;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--panel),var(--bg-2));box-shadow:var(--shadow);font-family:var(--font-mono)}
+.lm1-head,.lm1-key{display:flex;align-items:center;gap:.45rem 1.1rem;padding:.65rem .9rem;font-size:.72rem;line-height:1.5;color:var(--ink-3)}
+.lm1-head{border-bottom:1px solid var(--line)}
+.lm1-key{border-top:1px solid var(--line);flex-wrap:wrap}
+.lm1-lights{display:flex;gap:6px}
+.lm1-lights i{width:10px;height:10px;border-radius:50%;background:#28c840}
+.lm1-lights i:first-child{background:#ff5f57}
+.lm1-lights i:nth-child(2){background:#febc2e}
+.lm1-key i{display:inline-block;width:8px;height:8px;margin-right:.45rem;border-radius:50%;background:var(--c)}
+.lm1 svg{display:block;width:100%;height:auto}
+.lm1 .lm1-s{display:none}
+.lm1 text{font:600 14px var(--font-mono);fill:var(--ink);text-anchor:middle}
+.lm1 text.sub{font-size:10.5px;font-weight:400;fill:var(--ink-2)}
+.lm1 text.lbl{font-size:10.5px;font-weight:500;fill:var(--c)}
+.lm1 text.start{text-anchor:start}
+.lm1 text.end{text-anchor:end}
+.lm1 .box{fill:var(--panel-2);stroke:var(--line-2);stroke-width:1.2}
+.lm1 .truth{fill:color-mix(in srgb,var(--accent) 10%,var(--panel-2));stroke:var(--accent)}
+.lm1 .bad-box{fill:color-mix(in srgb,var(--warn) 10%,var(--panel-2));stroke:var(--warn);stroke-dasharray:5 4}
+.lm1 .shade{fill:color-mix(in srgb,#8b7cf6 16%,var(--panel-2));stroke:#8b7cf6}
+.lm1 .wire{fill:none;stroke:var(--c);stroke-width:1.4;opacity:.55}
+.lm1 .dash{stroke-dasharray:4 4}
+.lm1 .dot{fill:var(--c)}
+.lm1 .ok{--c:var(--accent)}
+.lm1 .bad{--c:var(--warn)}
+.lm1 .net{--c:var(--info)}
+.lm1 .mix{--c:#8b7cf6}
+@media (max-width:600px){.lm1 .lm1-l{display:none}.lm1 .lm1-s{display:block}}
+@media (prefers-reduced-motion:reduce){.lm1 .dot{display:none}}
+</style>
+<div class="lm1-head"><span class="lm1-lights"><i></i><i></i><i></i></span><span>lumen · one mix-up, many ideas</span></div>
+<svg class="lm1-l" viewBox="0 0 680 316" aria-hidden="true" focusable="false">
+<g class="ok"><path class="wire" d="M174 66L250 140"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M174 66L250 140"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M174 232L250 160"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.4s" repeatCount="indefinite" path="M174 232L250 160"/></circle>
+</g>
+<g class="mix"><path class="wire" d="M430 140L506 66"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.8s" repeatCount="indefinite" path="M430 140L506 66"/></circle>
+</g>
+<g class="mix"><path class="wire" d="M430 150L506 149"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.1s" repeatCount="indefinite" path="M430 150L506 149"/></circle>
+</g>
+<g class="mix"><path class="wire" d="M430 160L506 232"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.4s" repeatCount="indefinite" path="M430 160L506 232"/></circle>
+</g>
+<g class="mix"><path class="wire dash" d="M340 236L340 184"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.2s" repeatCount="indefinite" path="M340 236L340 184"/></circle>
+<text class="lbl start" x="348" y="214">HAS_MISCONCEPTION</text>
+</g>
+<rect class="box " x="14" y="36" width="160" height="60" rx="10"/>
+<text x="94.0" y="63.0">Limit</text>
+<text class="sub" x="94.0" y="81.0">understood</text>
+<rect class="box " x="14" y="202" width="160" height="60" rx="10"/>
+<text x="94.0" y="229.0">Tangent Line</text>
+<text class="sub" x="94.0" y="247.0">shaky</text>
+<rect class="box shade" x="250" y="116" width="180" height="68" rx="10"/>
+<text x="340.0" y="147.0">Derivative</text>
+<text class="sub" x="340.0" y="165.0">mix-up lives here</text>
+<rect class="box shade" x="506" y="36" width="160" height="60" rx="10"/>
+<text x="586.0" y="63.0">Chain Rule</text>
+<text class="sub" x="586.0" y="81.0">in shadow</text>
+<rect class="box shade" x="506" y="119" width="160" height="60" rx="10"/>
+<text x="586.0" y="146.0">Gradient Descent</text>
+<text class="sub" x="586.0" y="164.0">in shadow</text>
+<rect class="box shade" x="506" y="202" width="160" height="60" rx="10"/>
+<text x="586.0" y="229.0">Velocity</text>
+<text class="sub" x="586.0" y="247.0">linked</text>
+<rect class="box bad-box" x="220" y="236" width="240" height="60" rx="10"/>
+<text x="340.0" y="263.0">Misconception</text>
+<text class="sub" x="340.0" y="281.0">a derivative is a height</text>
+</svg>
+<svg class="lm1-s" viewBox="0 0 340 360" aria-hidden="true" focusable="false">
+<g class="ok"><path class="wire" d="M87 76L140 140"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M87 76L140 140"/></circle>
+</g>
+<g class="ok"><path class="wire" d="M253 76L200 140"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.4s" repeatCount="indefinite" path="M253 76L200 140"/></circle>
+</g>
+<g class="mix"><path class="wire" d="M120 208L63 280"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="0.8s" repeatCount="indefinite" path="M120 208L63 280"/></circle>
+</g>
+<g class="mix"><path class="wire" d="M170 208L170 280"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.1s" repeatCount="indefinite" path="M170 208L170 280"/></circle>
+</g>
+<g class="mix"><path class="wire" d="M220 208L277 280"/>
+<circle class="dot" r="3.5"><animateMotion dur="2.8s" begin="1.4s" repeatCount="indefinite" path="M220 208L277 280"/></circle>
+</g>
+<rect class="box " x="14" y="16" width="146" height="60" rx="10"/>
+<text x="87.0" y="43.0">Limit</text>
+<text class="sub" x="87.0" y="61.0">understood</text>
+<rect class="box " x="180" y="16" width="146" height="60" rx="10"/>
+<text x="253.0" y="43.0">Tangent Line</text>
+<text class="sub" x="253.0" y="61.0">shaky</text>
+<rect class="box shade" x="60" y="140" width="220" height="68" rx="10"/>
+<text x="170.0" y="171.0">Derivative</text>
+<text class="sub" x="170.0" y="189.0">a derivative is a height?</text>
+<rect class="box shade" x="14" y="280" width="98" height="60" rx="10"/>
+<text x="63.0" y="307.0">Chain</text>
+<text class="sub" x="63.0" y="325.0">shadow</text>
+<rect class="box shade" x="121" y="280" width="98" height="60" rx="10"/>
+<text x="170.0" y="307.0">Descent</text>
+<text class="sub" x="170.0" y="325.0">shadow</text>
+<rect class="box shade" x="228" y="280" width="98" height="60" rx="10"/>
+<text x="277.0" y="307.0">Velocity</text>
+<text class="sub" x="277.0" y="325.0">linked</text>
+</svg>
+<div class="lm1-key"><span class="ok"><i></i>what it rests on</span><span class="mix"><i></i>the shadow</span></div>
+</figure>
+
+That last choice is what makes the interesting query short. "What is this mistake holding back?" is one pattern:
+
+```cypher
+MATCH (root:Concept)-[:HAS_MISCONCEPTION]->(m:Misconception {resolved: false})
+OPTIONAL MATCH (root)-[:PREREQUISITE_OF*1..4]->(b:Concept)
+RETURN root.name AS mixup_on, count(DISTINCT b) AS ideas_in_shadow
+```
+
+The sample learner I seeded has 48 ideas across maths, physics and AI, with some progress and a couple of mix-ups. The
+derivative one sits underneath **ten** of them.
+
+## Why Relate, inside the app
+
+[Relate](https://relatedb.ai) is an embedded graph database that speaks openCypher. "Embedded" is the part that mattered
+to me: it is a Rust library, so there is no server to start, no Docker and no connection string. The whole learner is
+**one file**, `data/learner.rl`, sitting on your own machine.
+
+The app is [Tauri 2](https://tauri.app), a Rust core with a React front end, so the database just lives inside the
+process:
+
+| I needed | what embedded Relate gave |
+|---|---|
+| a model of one person that stays private | a file on their disk |
+| clone and run | the graph opens with the app |
+| no half-recorded answers | real `BEGIN` / `COMMIT` / `ROLLBACK` |
+| a way to look inside | the `relate` CLI, pointed at a copy of the file |
+
+## Two agents, one transaction
+
+There is a **tutor**, which is told to look at the graph before teaching and to say why it chose its starting point. And
+there is an **assessor**, which grades your answers. The tutor never marks its own homework.
+
+One answer can change three things: a `Check` is logged, a misconception may be recorded, and mastery moves. If only one
+of those lands, the map lies to you. So they go in one transaction, and if Relate reports a write conflict because the
+tutor was writing at the same moment, it rolls back and tries again:
+
+```rust
+// simplified: the conflict check and back-off are folded into helpers
+for attempt in 0..MAX_RETRIES {
+    let mut conn = self.db.connect()?;
+    conn.begin()?;
+    match op(&mut conn) {
+        Ok(val) => match conn.commit() {
+            Ok(_) => return Ok(val),
+            Err(e) if is_conflict(&e) => { conn.rollback()?; back_off(attempt); }
+            Err(e) => return Err(e),
+        },
+        Err(e) => { conn.rollback()?; /* same rule */ }
+    }
+}
+```
+
+## The grader that accepted "s"
+
+The first version of grading happened in the check card, on the front end, and matched substrings. I looked at it
+properly the same night.
+
+If the right answer was "slope", then **"s" was correct**. So was an empty box.
+
+It is a funny bug and a serious one, because everything downstream trusts it: the map brightens, the next lesson builds
+on an idea you never understood. Grading moved into Rust that night, with strict matching, a 1% tolerance for numbers,
+and one rule for anything it can't grade: log it, and leave mastery alone.
+
+## Being sure counts
+
+A lucky guess and a confident right answer are not the same evidence. So every check also asks how sure you are:
+
+```rust
+match (correct, c) {
+    (Some(true), Some(c)) => CORRECT_DELTA * (0.45 + 0.55 * c),
+    (Some(false), Some(c)) => INCORRECT_DELTA * (0.6 + 1.4 * c),
+    // ...
+}
+```
+
+A confident right answer earns more than a guess. A confident wrong one costs more than a hesitant one, because it
+points at something you firmly believe. And "I'm not sure yet" never records a misconception. Admitting you don't know
+should not count against you.
+
+## Throwing away the first design
+
+The first build looked like every study app: a sidebar, a chat panel, and a force-directed graph in a box. It worked and
+it said nothing.
+
+Late on day one it was replaced by one idea: **understanding is light**. Each concept is a star, brighter when you know
+it better. Foundations sit in the centre and each ring out is one step further along the prerequisites. A misconception
+throws a violet shadow over everything that rests on it.
+
+![The Lumen map: a night sky of ideas, with brighter stars for better understood ones](https://blog.sarveshmohite.me/media/lumen/map-night.jpg)
+
+_The map as it looks now, a few days after that first redesign._
+
+Once the graph was the interface and not a panel beside it, the rest of the week mostly designed itself. It also broke
+in many new ways, which is [part 2](../lumen-broke-when-i-used-it/).
+
+## Look at it yourself
+
+```bash
+git clone https://github.com/CyberSarvesh/lumen.git
+cd lumen
+npm install
+npm run dev
+```
+
+That opens a browser preview with the sample learner and a scripted tutor, with no key and no Rust. It doesn't run
+Relate, so to see the graph itself, install the [`relate` CLI](https://relatedb.ai/docs/get-started/install) and run
+`npm run inspect`, which queries a copy of the store.
+
+> Don't just ask what someone wants to know. Keep track of what they think they already do.
+
+The code is [on GitHub](https://github.com/CyberSarvesh/lumen), and the entry is
+[on Devpost](https://devpost.com/software/lumen-see-what-you-really-understand).
+
+---
+
 # My coding agent kept re-reading the internet
 
 URL: https://blog.sarveshmohite.me/building-u2md/
