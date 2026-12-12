@@ -732,6 +732,182 @@ The code is [on GitHub](https://github.com/CyberSarvesh/lumen), and the entry is
 
 ---
 
+# “After Diwali, pakka.” Which Diwali?
+
+URL: https://blog.sarveshmohite.me/munshi-after-diwali/
+Published: 2026-12-04
+Tags: python, agents, llm, hackathon
+
+> Day one of Munshi: a team of small agents that helps a shop owner get their udhaar back without losing the customer, and why that is harder than sending reminders.
+
+A distributor sends goods to a shop today and gets paid in thirty days. Or sixty. Or when the harvest comes in, or
+when the daughter's wedding is over, or, most famously, _after Diwali_.
+
+This is _udhaar_, goods on credit, and a great deal of small business in India runs on it. The record is often a
+handwritten _khata_, a few WhatsApp messages and whatever the owner can remember. Collection sounds like this:
+
+> "Sharma ji, woh pichla payment kab tak ho jayega?"<br>
+> "Bhai, market bahut slow hai. Diwali ke baad pakka."
+
+The owner now has a problem that no spreadsheet states. They need the money, because their own suppliers want paying.
+They also need the customer, who may have been buying from them for fifteen years. Push too hard and that customer
+walks across the road. Go too soft and the shop quietly becomes an interest-free bank.
+
+I'm building [Munshi](https://github.com/CyberSarvesh/Munshi) for that problem, for Infer-a-Thon 2026, in the track on
+agentic businesses in India. A _munshi_ is the trusted accountant who does the books and knows which customer needs a
+nudge and which one needs to be left alone. This post is about day one: the idea, the shape of it, and the small part
+that already runs.
+
+_I'm building Munshi with AI coding agents doing much of the typing. The decisions and the mistakes are the parts
+worth reading._
+
+## A reminder bot is the wrong product
+
+The obvious version of this is a cron job. Find the overdue invoices, send each customer a polite message, repeat
+every three days until someone pays or blocks the number.
+
+It's easy to build, and it goes wrong in specific ways. It reminds the man who paid yesterday, because nobody matched
+the bank SMS to his name. It chases the full amount from someone who is disputing a damaged carton. It sends the same
+cheerful "friendly reminder" to a customer whose father died last week.
+
+None of those is a wording problem. A better language model would write a nicer version of a message that should never
+have been sent. The hard part is deciding **whether** to say anything, to whom, about how much, and in what voice. That
+decision needs memory, the ledger and some rules, and the writing comes last.
+
+## Seven jobs, not one prompt
+
+So the design splits the accountant's work into seven agents, each with one job:
+
+- **Reader** turns khata photos, GST invoices and WhatsApp exports into a ledger.
+- **Promise Ledger** turns "Friday tak bhej dunga" into a dated commitment, and keeps score of who keeps their word.
+- **Reconciler** matches incoming UPI and bank SMS credits to the right customer and invoice.
+- **Strategist** picks a tone for each customer (warm, firm, instalments, pause, escalate) and says why.
+- **Negotiator** reads replies and drafts the next message in the customer's language.
+- **Guardian** blocks anything threatening, shaming or legally risky.
+- **Credit Gate** answers the question that prevents the next bad debt: should they get more goods on credit at all?
+
+They aren't seven chatbots talking to each other. Most of them are ordinary functions that sometimes call a small
+model. The names matter because each one can be tested, and blamed, on its own.
+
+<figure class="mn1" role="img" aria-label="The daily loop: bank credits are applied, memory is recalled, a tone is chosen, a message is drafted and checked, the owner approves it, and the customer's reply is read and fed back into the ledger.">
+<style>
+.mn1{margin:0 0 1.6em;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--bg-2));box-shadow:var(--shadow);font-family:var(--font-mono);overflow:hidden}
+.mn1 .mn1-head,.mn1 .mn1-foot{padding:.65rem .9rem;font-size:.72rem;line-height:1.5;color:var(--ink-3)}
+.mn1 .mn1-head{border-bottom:1px solid var(--line)}
+.mn1 .mn1-foot{border-top:1px solid var(--line)}
+.mn1 ol{list-style:none;margin:0!important;padding:.9rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;counter-reset:s}
+.mn1 li{counter-increment:s;margin:0;padding:.6rem .7rem;border:1px solid var(--line-2);border-radius:10px;background:var(--panel-2);font-size:.72rem;line-height:1.45;color:var(--ink-2)}
+.mn1 li::before{content:counter(s);color:var(--accent);margin-right:.5rem}
+.mn1 li b{color:var(--ink)}
+.mn1 li.mn1-you{border-color:var(--accent)}
+</style>
+<div class="mn1-head">munshi · one customer, one day</div>
+<ol>
+<li><b>Refresh</b><br>apply new credits, close due promises</li>
+<li><b>Recall</b><br>what do we know about them?</li>
+<li><b>Decide</b><br>pick a tone, or say nothing</li>
+<li><b>Draft</b><br>write it in their language</li>
+<li><b>Guard</b><br>block or soften</li>
+<li class="mn1-you"><b>Approve</b><br>the owner replies 1, 2 or 3</li>
+<li><b>Listen</b><br>read the reply, update the books</li>
+</ol>
+<div class="mn1-foot">Step 7 feeds step 1 the next morning.</div>
+</figure>
+
+## The owner stays in charge
+
+Every morning the owner should get one message, **Aaj ka Hisaab** (today's accounts): who paid, who promised, who is
+worth chasing and how much cash to expect this week. Under each draft, three choices: `1` send, `2` edit, `3` skip.
+
+It lives in WhatsApp because that is where the collecting already happens. A shop owner is not going to open a
+dashboard between two customers. They might reply with a single digit.
+
+That digit is also the most important rule in the design. Nothing leaves the shop without it. An agent that is wrong
+in private costs a second of the owner's attention. An agent that is wrong in a customer's chat costs the
+relationship, which is the thing Munshi exists to protect.
+
+So each draft comes with a **why** card: this tone, because of this overdue amount, these broken promises, this note
+from March. If the owner can't see the reason, they can't disagree with it.
+
+## Rules before cleverness
+
+Some of this shouldn't be left to judgement at all. A disputed amount is paused. A customer marked as going through
+hardship gets a gentle check-in or silence. No police, no "consequences", no messaging their brother, nothing late at
+night.
+
+India's MSMED Act gives registered micro and small suppliers a real lever: a 45-day limit on payment. It's tempting to
+put that in every firm message. In the design it is the last rung, drafted only if the supplier qualifies, and sent
+only by the owner. It should be a fact you can rely on, not a threat you wave.
+
+## Small models read, a big model thinks
+
+Munshi is built on [Superlinked SIE](https://superlinked.com/docs), which serves small models behind a few calls:
+encode, score and extract. The split I want is simple. Small models do the reading, and they do it often. A large model
+is only asked to plan and to write.
+
+The one I like best is reply intent. When a customer answers, Munshi needs to know if that was a promise, a part
+payment, a claim of having paid, a dispute, hardship, an excuse or a new order. Training a classifier needs labelled
+Hinglish I don't have. A reranker doesn't: it scores how well some text matches a query. So each intent is written as
+a short description, and the reply is scored against all seven.
+
+```python
+Intent.DISPUTE: "goods were damaged, wrong rate, short supply, maal kharab tha, bill galat hai, return",
+Intent.EXCUSE:  "vague delay, market slow hai, dekhte hain, thoda time do, abhi nahi ho payega",
+```
+
+Adding an eighth intent is adding a sentence. Whether it is accurate enough is a different question, and I haven't
+measured it yet.
+
+The reconciler leans on the same pair. A bank SMS says `UPI/CR/RAMESH K`. The books say Ramesh Kumar, of some shop
+with a longer name. Encoding shortlists the likely customers, the reranker orders them, and an open invoice for
+exactly that amount gets a bonus.
+
+## What runs on day one
+
+The first commit went in on the afternoon of 4 December: a little under 800 lines, most of it the data model, a wrapper around SIE and
+starting versions of the Reconciler, the Negotiator and the Promise Ledger. Without SIE configured it falls back to
+crude word matching, which is enough to poke at the code and not enough to trust.
+
+The promise parser is the first piece that does something you can feel. Run on Friday, 4 December, it reads:
+
+| Reply | Due date it saves |
+| --- | --- |
+| `Friday tak bhej dunga` | 11 December |
+| `kal pakka` | 5 December |
+| `15 tareekh ko de dunga` | 15 December |
+| `mahine ke end tak` | 31 December |
+| `bhej dunga jaldi` | nothing |
+| `Diwali ke baad pakka` | 15 November |
+
+The second-last row is right: "soon" is not a date. The last row is a bug. Diwali was 8 November, so a promise
+made on 4 December is filed as already nearly three weeks overdue. The parser knows when the festival is and doesn't check which side
+of it we're on.
+
+It's a small bug, and it's a fair picture of the whole problem. The words are easy to match. What the customer meant
+by them depends on today, on them and on what they said last time.
+
+Once promises have dates, each one ends up kept or broken, and the share kept, weighted towards recent ones, becomes a
+**Promise Reliability Score**. Somebody who is late but always pays when they say deserves a different message from
+somebody who says "kal" every week.
+
+## How I'll know if it works
+
+"The messages sound nice" is not a result. The plan is a **Debtor Gym**: simulated customers who behave like the ones
+every distributor knows. The honest one who pays late. The one with an excuse ready. The one who disputes, the one who
+vanishes, the one who pays in pieces and the one in real trouble.
+
+Each has a hidden truth the agents can't see. Then the measures: how much money came back and how fast, how many
+replies were understood, how many payments were matched correctly, what happened to the relationship, and how many
+times the Guardian's rules were broken. The target for that last one is zero.
+
+## Next
+
+Most of the accountant is still missing. Nothing reads a khata photo yet, nothing picks a tone, nothing guards
+anything, and there is no dataset to run it all on. Those come next, and then the Gym gets to tell me which of the day-one
+ideas were wrong. The parser has already volunteered.
+
+---
+
 # My coding agent kept re-reading the internet
 
 URL: https://blog.sarveshmohite.me/building-u2md/
