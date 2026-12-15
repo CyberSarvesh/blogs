@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Codelab: find and fix a priority inversion on QNX 8.0</title>
-<meta name="description" content="A hands-on codelab of about 25 minutes: capture a QNX 8.0 kernel trace, find out why a real-time thread misses its deadline, fix it with PTHREAD_PRIO_INHERIT, and prove it with a repeatable check.">
-<meta property="og:title" content="Find and fix a priority inversion on QNX 8.0">
-<meta property="og:description" content="A hands-on codelab using real QNX 8.0 traces. About 25 minutes.">
+<title>Codelab: timing tests for QNX 8.0, from a late thread to a CI gate</title>
+<meta name="description" content="A hands-on codelab of about 75 minutes in eight labs: find and fix priority inversion, late timers, message-passing inversion and ceiling mutexes on QNX 8.0 from real kernel traces, then gate it in CI.">
+<meta property="og:title" content="Timing tests for QNX 8.0: from a late thread to a CI gate">
+<meta property="og:description" content="Eight hands-on labs using real QNX 8.0 kernel traces. About 75 minutes.">
 <meta property="og:type" content="article">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307090c'/%3E%3Cpath d='M8 21l5-10 4 7 3-5 4 8' stroke='%233fdc6f' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -69,6 +69,9 @@ pre{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:
 .note.warn{border-color:rgb(227 179 65 / .4)}.note.warn b.t{color:var(--warn)}
 .note.tip{border-color:rgb(63 220 111 / .35)}.note.tip b.t{color:var(--accent)}
 table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+.step table{display:block;overflow-x:auto}
+.step th,.step td{min-width:96px}
+.step td:first-child,.step th:first-child{min-width:0}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 th{background:var(--panel);color:var(--ink2);font-weight:600}
 .pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
@@ -97,7 +100,7 @@ summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="top">
   <div class="top-in">
     <a class="brand" href="/" title="sarveshmohite.me"><b>$</b> sarveshmohite.me</a>
-    <div class="title">Find and fix a priority inversion on QNX 8.0</div>
+    <div class="title">Timing tests for QNX 8.0: from a late thread to a CI gate</div>
     <div class="left" id="left"></div>
   </div>
   <div class="bar"><i id="bar"></i></div>
@@ -107,145 +110,247 @@ summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <nav class="steps" aria-label="Steps"><h2>Steps</h2><ol id="nav"></ol></nav>
 <main id="main">
 
-<section class="step" data-title="Overview" data-min="1" id="s1">
-<header><div class="kick">Step 1</div><h1>Overview</h1><div class="dur">1 min</div></header>
-<p>You will take a real-time program that sometimes misses its deadline, find out from the QNX kernel trace exactly why it is late, fix it with one line, and prove with a repeatable check that the fix works.</p>
-<h3>What you will learn</h3>
-<ul>
-<li>Capture an instrumented-kernel trace on QNX 8.0 with <code>tracelogger</code>.</li>
-<li>Tell a priority inversion from other kinds of lateness.</li>
-<li>Fix it with a <code>PTHREAD_PRIO_INHERIT</code> mutex.</li>
-<li>Turn "it feels faster" into a pass/fail check that CI can run.</li>
-</ul>
-<h3>Two ways to follow along</h3>
-<ul>
-<li><b>Part A needs no QNX.</b> It uses real captures that ship in the repository.</li>
-<li><b>Part B runs live on QNX 8.0</b> in QEMU, using the repository's <a href="https://github.com/CyberSarvesh/kevlens/blob/main/docs/SETUP_QNX.md">QNX setup notes</a>.</li>
-</ul>
-<p>You can do Part A alone and still finish the lesson.</p>
-<div class="note info"><b class="t">Where the numbers come from</b>Everything here was run on QNX SDP 8.0 (Build 141) under QEMU x86_64 with two CPUs. Every number quoted is copied from a real run; where two runs differ, the text says so.</div>
-<h3>You need</h3>
-<ul>
-<li>A Linux, macOS or WSL shell with <code>git</code> and Python 3.</li>
-<li>For Part B only: QNX SDP 8.0 (free for non-commercial use) and QEMU.</li>
-</ul>
-</section>
-
-<section class="step" data-title="The idea" data-min="2" id="s2">
-<header><div class="kick">Step 2</div><h1>The idea in one minute</h1><div class="dur">2 min</div></header>
-<p>Three threads share CPU 0 and one mutex (scenario 4, <a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/prio_inversion.c"><code>prio_inversion.c</code></a>):</p>
+<section class="step" data-title="Start here" data-min="4" id="s1">
+<header><div class="kick">Step 1</div><h1>Timing tests for QNX 8.0</h1><div class="dur">4 min</div></header>
+<p>A hands-on codelab in eight labs. Each lab starts from a real trace of a real
+timing bug on QNX 8.0 and teaches one QNX technique to find and fix it. By the
+end you can turn "it feels slow" into a pass/fail check that fails your build.</p>
+<p>This lesson is also available as a step-by-step web page: https://sarveshmohite.me/codelab/</p><p>Every lab follows the same pattern: <strong>read</strong> a failing trace and learn what the
+kernel recorded, <strong>understand</strong> the QNX feature behind the bug, <strong>fix</strong> it, and
+<strong>prove</strong> the fix with a contract that fails before and passes after (or tells
+you honestly why it does not).</p>
 <table>
-<tr><th>Thread</th><th>Priority</th><th>Does</th></tr>
-<tr><td><code>low</code> (section <code>low_logger</code>)</td><td>10</td><td>locks the mutex, about 3 ms of work, unlocks</td></tr>
-<tr><td><code>high</code> (section <code>high_ctrl</code>)</td><td>30</td><td>needs the mutex for about 0.2 ms; must finish within 7 ms of its release</td></tr>
-<tr><td><code>med</code> (section <code>med_hog</code>)</td><td>20</td><td>about 5 ms of work; never touches the mutex</td></tr>
+<thead>
+<tr>
+<th>Lab</th>
+<th>Minutes</th>
+<th>QNX feature</th>
+<th>The bug</th>
+<th>Real result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>14</td>
+<td><code>PTHREAD_PRIO_INHERIT</code></td>
+<td>priority inversion on a mutex</td>
+<td>216 of 250 deadlines missed, all by inversion</td>
+</tr>
+<tr>
+<td>2</td>
+<td>8</td>
+<td><code>TIMER_TOLERANCE</code> high-resolution timers</td>
+<td>thread wakes late, on the 1 ms tick</td>
+<td>1914 of 2000 missed, then 52</td>
+</tr>
+<tr>
+<td>3</td>
+<td>8</td>
+<td>reading the diagnosis</td>
+<td>two bugs, one symptom</td>
+<td>which is overload, which is preemption</td>
+</tr>
+<tr>
+<td>4</td>
+<td>8</td>
+<td>message-passing priority, <code>_NTO_CHF_FIXED_PRIORITY</code></td>
+<td>inversion through a chain of threads</td>
+<td>17 of 250 missed, a 45.7 ms wait</td>
+</tr>
+<tr>
+<td>5</td>
+<td>8</td>
+<td><code>PTHREAD_PRIO_PROTECT</code> (priority ceiling)</td>
+<td>inversion across two CPUs</td>
+<td>248 of 250 missed, then 0</td>
+</tr>
+<tr>
+<td>6</td>
+<td>8</td>
+<td>regression checks</td>
+<td>a slower build that still meets its deadline</td>
+<td>median execution +54%</td>
+</tr>
+<tr>
+<td>7</td>
+<td>7</td>
+<td>thread contracts</td>
+<td>a program you cannot change</td>
+<td>201 of 236 jobs missed</td>
+</tr>
+<tr>
+<td>8</td>
+<td>6</td>
+<td>CI</td>
+<td>making all of it a gate</td>
+<td>exit codes, reports</td>
+</tr>
+</tbody>
 </table>
-<p>If <code>low</code> holds the mutex when <code>high</code> asks for it, <code>high</code> must wait. That is normal. The trouble is <code>med</code>: it has a higher priority than <code>low</code>, so it preempts <code>low</code>, and <code>low</code> cannot finish and unlock. <code>high</code> is now waiting for <code>med</code>, which has a lower priority than <code>high</code>. That is a <b>priority inversion</b>.</p>
-<p>QNX lets you choose the mutex protocol. With <code>PTHREAD_PRIO_INHERIT</code> the kernel raises <code>low</code> to <code>high</code>'s priority while <code>high</code> waits, so <code>med</code> cannot preempt it.</p>
-<p>The program takes <code>-m none</code> (no protocol, the bug) or <code>-m inherit</code> (the fix).</p>
-</section>
-
-<section class="step" data-title="Install and read the bug" data-min="4" id="s3">
-<header><div class="kick">Step 3 · Part A</div><h1>Install, then read the buggy run</h1><div class="dur">4 min</div></header>
+<p>Lab 1 and Lab 2 are the base. Labs 3 to 7 can be done in any order. The whole
+course is about 75 minutes.</p>
+<p><strong>Two ways to follow along.</strong> The <em>Offline</em> parts need no QNX: they use real
+traces that ship in the repository. The <em>Live</em> parts run on QNX 8.0 under QEMU,
+following <a href="https://github.com/CyberSarvesh/kevlens/blob/main/docs/SETUP_QNX.md">SETUP_QNX.md</a>. You can finish every lab offline.</p>
+<div class="note info"><b class="t">Note</b>Everything here was run on QNX SDP 8.0 (Build 141) under QEMU x86_64 with two CPUs. Every number quoted is copied from a real run. Timing on QEMU depends on the host, so live counts vary between runs; where we saw variation, the text says so.</div>
 <h3>Install</h3>
 <div class="pre cmd"><span class="lbl">shell</span><pre>git clone https://github.com/CyberSarvesh/kevlens &amp;&amp; cd kevlens
 pip install .</pre></div>
-<h3>Check the buggy run</h3>
-<p><code>tests/golden/c004-prio-inversion-none.jsonl.gz</code> is a real trace of <code>prio_inversion -m none -n 250</code> on QNX 8.0. The contract (<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/kevlens.yaml"><code>kevlens.yaml</code></a>) says <code>high_ctrl</code> must finish within 7000 µs and no priority inversion may last longer than 1000 µs.</p>
+<h3>How to read a report</h3>
+<p>The tool is <code>kevlens</code>. <code>kevlens check TRACE -c CONTRACT</code> compares a trace with
+a <em>contract</em>, a short YAML file of limits, and exits 0 (pass) or 1 (a contract
+failed). It exits 2 for a usage error and 3 for an unusable trace. A report for
+one section has these rows:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>execution time</td>
+<td>how long the thread ran, from its begin mark to its end mark</td>
+</tr>
+<tr>
+<td>start latency</td>
+<td>from the intended release to the first run; split into <strong>to clock tick</strong> (waiting for the next 1 ms tick) and <strong>after tick</strong></td>
+</tr>
+<tr>
+<td>response time</td>
+<td>release to end, roughly start latency plus execution time</td>
+</tr>
+<tr>
+<td>period</td>
+<td>time between releases</td>
+</tr>
+<tr>
+<td><code>why:</code></td>
+<td>for every missed deadline, the main cause the kernel's own events point to, and a count by cause</td>
+</tr>
+</tbody>
+</table>
+<p>The causes you will meet are <strong>late timer wake-up</strong>, <strong>long execution</strong>,
+<strong>waiting for a CPU</strong>, <strong>priority inversion</strong>, and <strong>blocked in state X</strong>.</p>
+</section>
+
+<section class="step" data-title="Read a priority inversion" data-min="6" id="s2">
+<header><div class="kick">Step 2</div><h1>Lab 1a · Read a priority inversion</h1><div class="dur">6 min</div></header>
+<p>Three threads share CPU 0 and one mutex (scenario 4,
+<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/prio_inversion.c"><code>prio_inversion.c</code></a>):</p>
+<table>
+<thead>
+<tr>
+<th>Thread</th>
+<th>Priority</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>low</code> (section <code>low_logger</code>)</td>
+<td>10</td>
+<td>locks the mutex, about 3 ms of work, unlocks</td>
+</tr>
+<tr>
+<td><code>high</code> (section <code>high_ctrl</code>)</td>
+<td>30</td>
+<td>needs the mutex for about 0.2 ms; must finish within 7 ms of its release</td>
+</tr>
+<tr>
+<td><code>med</code> (section <code>med_hog</code>)</td>
+<td>20</td>
+<td>about 5 ms of work; never touches the mutex</td>
+</tr>
+</tbody>
+</table>
+<p>If <code>low</code> holds the mutex when <code>high</code> asks for it, <code>high</code> waits. That is normal.
+The trouble is <code>med</code>: it outranks <code>low</code>, so it preempts <code>low</code>, and <code>low</code> cannot
+finish and unlock. <code>high</code> is now waiting for <code>med</code>, which has a lower priority
+than <code>high</code>. That is a <strong>priority inversion</strong>.</p>
+<p><strong>Offline.</strong> <code>tests/golden/c004-prio-inversion-none.jsonl.gz</code> is a real trace
+of <code>prio_inversion -m none -n 250</code>. The contract
+(<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/kevlens.yaml"><code>kevlens.yaml</code></a>) says
+<code>high_ctrl</code> must finish within 7000 µs and no priority inversion may last longer
+than 1000 µs.</p>
 <div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c004-prio-inversion-none.jsonl.gz \
     -c scenarios/04-priority-inversion/kevlens.yaml
-echo "exit $?"</pre></div>
-<p>The check fails and exits 1. The lines that matter (trimmed):</p>
-<div class="pre out"><span class="lbl">output</span><pre><span class="bad">FAIL</span>  high_ctrl  prio 30, needs the mutex shared with low_logger
+echo &quot;exit $?&quot;</pre></div>
+<p>It fails and exits 1. The lines that matter (trimmed):</p>
+<div class="pre out"><span class="lbl">output</span><pre><span class="bad">FAIL</span>  no priority inversion over 1000 µs: worst 15.61 ms
+<span class="bad">FAIL</span>  high_ctrl  prio 30, needs the mutex shared with low_logger
       250 executions on prio_inversion[2555927] high
-    <span class="bad">✗ deadline 7000 µs: 19.03 ms (limit 7000.0 µs)  216 miss(es), 0 allowed</span>
-      why:
-        216 miss(es): 216 by priority inversion.
-        #194 (19027 µs): ... blocked 18233 µs in MUTEX; ran 254 µs. Main cause:
-        priority inversion. It waited 18233 µs for mutex 0x13c56c2050
-        (protocol none) held by prio_inversion[2555927] low (prio 10); it ran
-        1748 µs, was ready but preempted 16486 µs. PRIORITY INVERSION:
-        prio_inversion[2555927] med (prio 20) ran 11512 µs, devb-eide[65544]
-        eide_driver_thread (prio 21) ran 3794 µs while a prio 30 thread waited.</pre></div>
-<p>Read that sentence slowly. It is the whole story, and every part of it comes from the kernel's own events:</p>
+<span class="bad">    ✗ deadline 7000 µs: 19.03 ms (limit 7000.0 µs)  216 miss(es), 0 allowed</span>
+      worst response times:
+        #194    at   3.0675 s    19.03 ms  (started 550.9 µs late, ran 18.48 ms) MISS
+      #194 (19027 µs): ... blocked 18233 µs in MUTEX; ran 254 µs. Main cause:
+      priority inversion. It waited 18233 µs for mutex 0x13c56c2050
+      (protocol none) held by prio_inversion[2555927] low (prio 10); it ran
+      1748 µs, was ready but preempted 16486 µs. PRIORITY INVERSION:
+      prio_inversion[2555927] med (prio 20) ran 11512 µs, devb-eide[65544]
+      eide_driver_thread (prio 21) ran 3794 µs while a prio 30 thread waited.</pre></div>
+<p>Read that sentence slowly. Every part of it comes from the kernel's own events:</p>
 <ul>
 <li><code>blocked 18233 µs in MUTEX</code>: <code>high</code> was blocked, not computing.</li>
 <li><code>held by ... low (prio 10)</code>: who owned the mutex.</li>
 <li><code>ready but preempted 16486 µs</code>: the owner wanted to run but could not.</li>
-<li><code>med (prio 20) ran 11512 µs</code>: who ran instead. The QNX disk driver thread (prio 21) also got in, for 3794 µs.</li>
+<li><code>med (prio 20) ran 11512 µs</code>: who ran instead. The QNX disk driver thread
+  (prio 21) also got in, for 3794 µs.</li>
 </ul>
-<p>216 of 250 executions missed, and <b>all 216 are attributed to priority inversion</b>, so you know where to look.</p>
-</section>
-
-<section class="step" data-title="Check the fix" data-min="2" id="s4">
-<header><div class="kick">Step 4 · Part A</div><h1>Check the fixed run</h1><div class="dur">2 min</div></header>
+<p>216 of 250 executions missed, and <strong>all 216 are attributed to priority
+inversion</strong>, so you know where to look.</p>
+<p>Now the fixed run:</p>
 <div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c004-prio-inversion-inherit.jsonl.gz \
-    -c scenarios/04-priority-inversion/kevlens.yaml
-echo "exit $?"</pre></div>
+    -c scenarios/04-priority-inversion/kevlens.yaml</pre></div>
 <div class="pre out"><span class="lbl">output</span><pre><span class="ok">PASS</span>  no priority inversion over 1000 µs: worst 0.0 µs
 <span class="ok">PASS</span>  high_ctrl  prio 30, needs the mutex shared with low_logger
-    <span class="ok">✓ deadline 7000 µs: 5872.3 µs (limit 7000.0 µs)  0 miss(es), 0 allowed</span>
-PASSED  1 section(s) met their timing contracts</pre></div>
-<p>Same program, one different mutex protocol: 0 misses of 250, exit 0.</p>
-<div class="note info"><b class="t">Remember this</b>This is one checked-in capture. Step 9 looks at what happens on repeated live runs.</div>
+<span class="ok">    ✓ deadline 7000 µs: 5872.3 µs (limit 7000.0 µs)  0 miss(es), 0 allowed</span></pre></div>
+<p>Same program, one different mutex protocol: 0 misses of 250.</p>
+<p><strong>Look at it.</strong> <code>kevlens ui</code> opens the same traces in your browser. Open the
+no-inheritance capture and pick execution #194: the timing diagram shows <code>high</code>
+blocked, <code>low</code> ready but not running, and <code>med</code> running in its place.</p>
+<details><summary>Check yourself: which thread kept <code>low</code> from unlocking, and how does its priority compare with <code>high</code>?</summary><p><code>med</code>, at priority 20: lower than <code>high</code> (30) but higher than <code>low</code> (10). The QNX disk driver thread at priority 21 also ran for a while.</p></details>
 </section>
 
-<section class="step" data-title="See it in the browser" data-min="2" id="s5">
-<header><div class="kick">Step 5 · Part A</div><h1>See it</h1><div class="dur">2 min</div></header>
-<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens ui</pre></div>
-<p>Open the capture C-004 with no inheritance and pick the worst execution (#194). In the timing diagram, <code>high</code> is blocked on the mutex, <code>low</code> is ready but not running, and <code>med</code> is drawn running in its place.</p>
-<p>Then open the inherit capture and find the label where <code>low</code> runs at the boosted priority 30.</p>
-<div class="note tip"><b class="t">Why this helps</b>The timing diagram draws the same facts as the sentence in Step 3. When a miss is not obvious from the numbers, the picture usually is.</div>
-</section>
-
-<section class="step" data-title="Build and boot" data-min="3" id="s6">
-<header><div class="kick">Step 6 · Part B</div><h1>Build and boot on QNX 8.0</h1><div class="dur">3 min</div></header>
-<p>Follow <a href="https://github.com/CyberSarvesh/kevlens/blob/main/docs/SETUP_QNX.md">SETUP_QNX.md</a> once to get SDP 8.0 and a QEMU image. Then, from the repository root:</p>
+<section class="step" data-title="Fix it, read it honestly" data-min="8" id="s3">
+<header><div class="kick">Step 3</div><h1>Lab 1b · Fix it, then read the result honestly</h1><div class="dur">8 min</div></header>
+<p><strong>Live.</strong> Build and boot the instrumented kernel in QEMU:</p>
 <div class="pre cmd"><span class="lbl">shell</span><pre>source ~/qnx800/qnxsdp-env.sh
-make -C target                   # qcc builds every scenario, including prio_inversion
-tools/qemu-run.sh -d             # boots the instrumented kernel in QEMU, about 25 s</pre></div>
-<div class="note info"><b class="t">Why an instrumented kernel</b>The image runs <code>procnto-smp-instr</code>, the instrumented QNX kernel. A normal kernel does not log thread-state changes; this one does, and that is what makes the rest possible.</div>
-</section>
-
-<section class="step" data-title="Run the bug live" data-min="3" id="s7">
-<header><div class="kick">Step 7 · Part B</div><h1>Run the bug</h1><div class="dur">3 min</div></header>
-<p><code>kevlens run</code> copies the program to the target, starts <code>tracelogger</code> there, runs your command, fetches the trace and checks it:</p>
+make -C target                   # qcc builds every scenario
+tools/qemu-run.sh -d             # boots procnto-smp-instr in the background</pre></div>
+<div class="note info"><b class="t">Note</b>The image runs <code>procnto-smp-instr</code>, the instrumented QNX kernel. A normal kernel does not log thread-state changes; this one does, and that is what makes every lab in this course possible.</div>
+<p><code>kevlens run</code> copies the program to the target, starts <code>tracelogger</code> there, runs
+your command, fetches the trace and checks it:</p>
 <div class="pre cmd"><span class="lbl">shell</span><pre>KH=$HOME/qnx-images/x86_64/local/ssh-ident
 KEY=$HOME/.ssh/qnx_vm_ed25519
-T="-t root@127.0.0.1 -p 2222 -i $KEY --known-hosts $KH"
+T=&quot;-t root@127.0.0.1 -p 2222 -i $KEY --known-hosts $KH&quot;
 C=scenarios/04-priority-inversion/kevlens.yaml
 
 kevlens run $T --upload target/build/x86_64/prio_inversion -s 6 -c $C \
-    --out captures/codelab -- ./prio_inversion -m none -n 250
-echo "exit $?"</pre></div>
-<p>You should see the same story as Part A, with your own numbers. Four live runs of <code>-m none</code> on the machine used to write this missed <b>171, 111, 109 and 164</b> of 250 deadlines, every one attributed to priority inversion. The exact count changes between runs, because the timing of the three threads is not identical each time; the diagnosis does not change.</p>
-</section>
-
-<section class="step" data-title="Apply the fix" data-min="2" id="s8">
-<header><div class="kick">Step 8 · Part B</div><h1>Apply the fix</h1><div class="dur">2 min</div></header>
-<p>Look at how the program picks the protocol (<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/prio_inversion.c"><code>prio_inversion.c</code></a>):</p>
+    --out captures/codelab -- ./prio_inversion -m none -n 250</pre></div>
+<p>Four live runs of <code>-m none</code> missed <strong>171, 111, 109 and 164</strong> of 250 deadlines,
+all by priority inversion. Now the fix. The program picks the mutex protocol
+with:</p>
 <div class="pre out"><span class="lbl">c</span><pre>pthread_mutexattr_t ma;
 pthread_mutexattr_init(&amp;ma);
-int rc = pthread_mutexattr_setprotocol(&amp;ma, protocol);
-...
+int rc = pthread_mutexattr_setprotocol(&amp;ma, protocol);   /* PTHREAD_PRIO_INHERIT */
 pthread_mutex_init(&amp;lock, &amp;ma);</pre></div>
-<p><code>protocol</code> is <code>PTHREAD_PRIO_NONE</code> for <code>-m none</code> and <code>PTHREAD_PRIO_INHERIT</code> for <code>-m inherit</code>. Switching the protocol is the entire fix. In your own code it is the same one line: pass <code>PTHREAD_PRIO_INHERIT</code> to <code>pthread_mutexattr_setprotocol</code> before you create the mutex.</p>
+<p>Switching <code>protocol</code> from <code>PTHREAD_PRIO_NONE</code> to <code>PTHREAD_PRIO_INHERIT</code> is the
+whole fix:</p>
 <div class="pre cmd"><span class="lbl">shell</span><pre>kevlens run $T --upload target/build/x86_64/prio_inversion -s 6 -c $C \
-    --out captures/codelab -- ./prio_inversion -m inherit -n 250
-echo "exit $?"</pre></div>
-<p>The inversion check passes:</p>
-<div class="pre out"><span class="lbl">output</span><pre><span class="ok">PASS</span>  no priority inversion over 1000 µs: worst 0.0 µs</pre></div>
-</section>
-
-<section class="step" data-title="Read the result honestly" data-min="4" id="s9">
-<header><div class="kick">Step 9 · Part B</div><h1>Read the result honestly</h1><div class="dur">4 min</div></header>
-<div class="note warn"><b class="t">Something worth learning from</b>On the QEMU machine used to write this, the strict contract (<code>allowed_misses: 0</code>) did <b>not</b> always exit 0 with <code>-m inherit</code>.</div>
-<p>Seven live runs missed <b>1, 1, 4, 1, 1, 1 and 4</b> of 250 deadlines; the checked-in capture C-004 (Part A) missed 0. Compare that to 109 to 171 misses without inheritance.</p>
-<p>The report says what those few are. They are not priority inversion (the inversion check read 0.0 µs in every run). A typical line is:</p>
-<div class="pre out"><span class="lbl">output</span><pre>1 miss(es): 1 by blocked in state MUTEX.</pre></div>
-<p><code>high</code> still has to wait for <code>low</code> to finish its roughly 3 ms critical section and unlock, and under QEMU, whose timing depends on the host, that wait is occasionally longer than the margin. Priority inheritance bounds the wait to the holder's critical section. It does not make the wait zero.</p>
-<p>This is a real engineering decision, and the check lets you make it explicitly. If your system can tolerate a small number of late frames, say so in the contract. Copy the scenario contract and add one line:</p>
-<div class="pre cmd"><span class="lbl">tolerant.yaml</span><button class="copy" type="button">Copy</button><pre>version: 1
+    --out captures/codelab -- ./prio_inversion -m inherit -n 250</pre></div>
+<p><strong>The honest part.</strong> On the QEMU machine used to write this, the strict contract
+(<code>allowed_misses: 0</code>) did <strong>not</strong> always exit 0 with <code>-m inherit</code>. Seven live
+runs missed <strong>1, 1, 4, 1, 1, 1 and 4</strong> of 250 deadlines, against 109 to 171
+without inheritance. The inversion check read <code>0.0 µs</code> every time, so these are
+not inversions; the cause line read "blocked in state MUTEX".</p>
+<p><code>high</code> still waits for <code>low</code> to finish its roughly 3 ms critical section.
+Priority inheritance bounds the wait to the holder's critical section. It does
+not make the wait zero, and under QEMU that wait is occasionally too long. If
+your system can tolerate a few late frames, say so in the contract:</p>
+<div class="pre cmd"><span class="lbl">yaml</span><pre>version: 1
 priority_inversion: {max_us: 1000}
 sections:
   high_ctrl:
@@ -253,35 +358,337 @@ sections:
     deadline_us: 7000
     allowed_misses: 5
     min_executions: 100</pre></div>
-<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check captures/codelab/&lt;one of your inherit captures&gt;.jsonl -c tolerant.yaml</pre></div>
-<p>Run on each capture above, this contract <b>passes all six</b> repeat <code>-m inherit</code> runs (1 to 4 misses, 5 allowed) and <b>still fails all three</b> repeat <code>-m none</code> runs (109, 111 and 164 misses).</p>
-<div class="note warn"><b class="t">One caution</b>The limit of 5 was chosen after looking at these runs, so it shows the contract can separate the two cases, not that 5 is right for your system. Choose the budget from your requirements first.</div>
-<h3>Stop the VM</h3>
-<div class="pre cmd"><span class="lbl">shell</span><pre>kill "$(cat ~/qnx-images/x86_64/output/qemu.pid)"</pre></div>
+<p>Saved as <code>tolerant.yaml</code> and run on the same captures, this contract <strong>passes
+all six</strong> repeat <code>-m inherit</code> runs and <strong>still fails all three</strong> repeat
+<code>-m none</code> runs.</p>
+<div class="note warn"><b class="t">Warning</b>The limit of 5 was chosen after looking at these runs. It shows that a contract can separate the two cases, not that 5 is right for your system. Choose the budget from your requirements first.</div>
+<details><summary>Check yourself: why is "1 miss, blocked in MUTEX" a different finding from "216 misses, all priority inversion"?</summary><p>The first is a bounded wait that was slightly too long on a noisy host. The second is an unbounded wait, caused by a lower-priority thread running instead of the lock holder. They need different fixes.</p></details>
+<p>Stop the VM when you are done with the live labs:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kill &quot;$(cat ~/qnx-images/x86_64/output/qemu.pid)&quot;</pre></div>
 </section>
 
-<section class="step" data-title="Under the hood and next steps" data-min="3" id="s10">
-<header><div class="kick">Step 10</div><h1>Under the hood, and what next</h1><div class="dur">3 min</div></header>
-<h3>What just happened</h3>
-<ul>
-<li>The instrumented kernel <code>procnto-smp-instr</code> logged every thread state change, mutex wait and clock tick as a trace event.</li>
-<li><code>tracelogger</code> on the target wrote those events to a <code>.kev</code> file.</li>
-<li><code>libtraceparser</code> read the file on the host. kevlens's exporter turns it into JSON lines, and its output was checked event for event against QNX's own <code>traceprinter</code>.</li>
-<li><code>kevlens.h</code> (included by <code>prio_inversion.c</code>) writes a begin and end mark into the same trace around each <code>high</code> execution, so the checker knows where each execution starts and ends. Contracts can also name a thread in a program that never included the header, with less detail.</li>
-<li>The checker pairs marks with the kernel's events, adds up where the time went for each late execution, and names the cause.</li>
-</ul>
-<h3>Check your understanding</h3>
-<details><summary>1. Which thread prevented <code>low</code> from unlocking, and what was its priority relative to <code>high</code>?</summary><p><code>med</code>, at priority 20, lower than <code>high</code> at 30 but higher than <code>low</code> at 10. (The QNX disk driver thread at priority 21 also ran for a while.)</p></details>
-<details><summary>2. Why does <code>PTHREAD_PRIO_INHERIT</code> not make the wait zero?</summary><p><code>high</code> still waits for <code>low</code> to finish its critical section, about 3 ms. Inheritance only stops other threads from stretching that wait.</p></details>
-<details><summary>3. Why is "1 miss, blocked in MUTEX" a different finding from "216 misses, all priority inversion"?</summary><p>The first is a bounded wait that was slightly too long on a noisy host; the second is an unbounded wait caused by a lower-priority thread running instead of the lock holder. They need different fixes.</p></details>
-<h3>Go further</h3>
-<ul>
-<li><b>Scenario 9</b> (<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/09-priority-ceiling/README.md">README</a>) does the same job with a priority-ceiling mutex (<code>PTHREAD_PRIO_PROTECT</code>) across two CPUs. Real captures there show 0 of 250 misses with a ceiling and 248 without.</li>
-<li>Put the check in CI: <code>kevlens check</code> exits 0 on pass and 1 on a failed contract, and the repository includes a GitHub Action.</li>
-<li>Write a contract for your own thread. <code>kevlens init</code> writes a starter file.</li>
-</ul>
-<div class="note info"><b class="t">Limits</b>All captures in this lesson are from QEMU x86_64. Timing there depends on the host machine. The target code cross-compiles for <code>aarch64le</code> but has not been run on ARM hardware.</div>
-<p class="foot">Source and full repository: <a href="https://github.com/CyberSarvesh/kevlens">github.com/CyberSarvesh/kevlens</a> (MIT). The same lesson as plain text: <a href="https://github.com/CyberSarvesh/kevlens/blob/main/docs/CODELAB.md">docs/CODELAB.md</a>. Written during the QNX Global Hackathon 2026 by Sarvesh Mohite.</p>
+<section class="step" data-title="The clock tick" data-min="8" id="s4">
+<header><div class="kick">Step 4</div><h1>Lab 2 · The clock tick</h1><div class="dur">8 min</div></header>
+<p>By default a QNX timer expires on the <strong>1 ms clock tick</strong>: a thread that asks to
+wake between two ticks wakes at the next one. For a control loop with a 1 ms
+deadline, that wait alone can use up the budget. Scenario 8 is a 500 Hz loop
+(prio 20) woken by a periodic timer. Its contract: start within 500 µs of the
+release, finish within 1 ms.</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c010-timer-tick.jsonl.gz \
+    -c scenarios/08-timer-resolution/kevlens.yaml</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre><span class="bad">FAIL</span>  ctrl_loop  500 Hz loop, prio 20, woken by a periodic timer pulse
+      2,000 executions on hr_loop[5472279] tid 1, period 2000 µs
+                              p50        p99        max
+      execution time     371.6 µs   597.9 µs   904.6 µs
+      start latency      788.5 µs  1213.7 µs  1459.2 µs
+        to clock tick    676.0 µs   943.6 µs  1190.5 µs
+        after tick       108.5 µs   308.6 µs   563.7 µs
+      response time     1176.7 µs  1647.6 µs  1859.8 µs
+<span class="bad">    ✗ deadline 1000 µs: 1859.8 µs (limit 1000.0 µs)  1914 miss(es), 0 allowed</span>
+        1914 miss(es): 1914 by late timer wake-up.</pre></div>
+<p>Look at the two rows under <em>start latency</em>. Of the 788.5 µs median wait to
+start, 676.0 µs is <strong>waiting for the clock tick</strong> and only 108.5 µs is the
+kernel getting the thread onto a CPU. The code is not slow (execution time is
+372 µs). The timer is. That is why kevlens splits start latency at the tick.</p>
+<p><strong>The fix is a QNX call.</strong> <code>hr_loop -H</code> gives the timer a tolerance below one
+tick, which makes it a high-resolution timer. Nothing else changes
+(<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/08-timer-resolution/hr_loop.c"><code>hr_loop.c</code></a>):</p>
+<div class="pre out"><span class="lbl">c</span><pre>/* Only an inactive timer takes a tolerance, so set it before arming. */
+struct itimerspec tolerance = { .it_value = { .tv_nsec = 1 } };
+timer_settime(timer, TIMER_TOLERANCE, &amp;tolerance, NULL);</pre></div>
+<div class="note info"><b class="t">Note</b>The tolerance needs the <code>PROCMGR_AID_HIGH_RESOLUTION_TIMER</code> ability, which root has by default on the QEMU image.</div>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c010-timer-highres.jsonl.gz \
+    -c scenarios/08-timer-resolution/kevlens.yaml</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre>      start latency      215.2 µs   644.3 µs  2052.3 µs
+        to clock tick    103.5 µs   371.2 µs   789.6 µs
+<span class="bad">    ✗ deadline 1000 µs: 2982.8 µs (limit 1000.0 µs)  52 miss(es), 0 allowed</span>
+        52 miss(es): 37 by late timer wake-up, 13 by long execution, 2 by waiting for a CPU.</pre></div>
+<p>The median wait to the tick fell from 676 to 104 µs and the misses from 1914 to
+<strong>52</strong>. It still fails. Notice what changed in the <code>why:</code> line: with the big
+cause removed, the report now shows the <strong>remaining</strong> causes, 13 by long
+execution and 2 by waiting for a CPU. Fixing the dominant cause is not the end;
+it makes the next ones visible.</p>
+<p><strong>Live.</strong> Run both on QNX:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>C=scenarios/08-timer-resolution/kevlens.yaml
+kevlens run $T --upload target/build/x86_64/hr_loop -s 6 -c $C -- ./hr_loop -n 2000
+kevlens run $T --upload target/build/x86_64/hr_loop -s 6 -c $C -- ./hr_loop -H -n 2000</pre></div>
+<p>Two live runs of each: the tick timer missed <strong>806 and 2000</strong> of 2000 deadlines
+(all late timer wake-ups); with <code>-H</code>, <strong>9 and 23</strong>. The tick numbers vary a lot
+between runs, because it depends on where each release falls inside the tick.
+The direction does not vary.</p>
+<details><summary>Check yourself: why does the report split start latency at the clock tick?</summary><p>Because "started late" can mean two different things with two different fixes. Waiting for the tick is a timer-resolution problem (use a high-resolution timer); waiting after the tick is scheduling (priorities, CPU contention, preemption).</p></details>
+</section>
+
+<section class="step" data-title="Same symptom, different cause" data-min="8" id="s5">
+<header><div class="kick">Step 5</div><h1>Lab 3 · Same symptom, different cause</h1><div class="dur">8 min</div></header>
+<p>Two control loops (500 Hz, prio 30, pinned to CPU 0) both miss their 2 ms
+deadline. Both reports say the loop was late. Your job is to tell what is wrong
+in each from the report alone, because the fixes are different.</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c005-overload.jsonl.gz -c scenarios/02-overload/kevlens.yaml
+kevlens check tests/golden/c005-preemption.jsonl.gz -c scenarios/03-preemption/kevlens.yaml</pre></div>
+<p>The key lines:</p>
+<div class="pre out"><span class="lbl">output</span><pre># overload
+<span class="bad">    ✗ deadline 2000 µs: 4659.9 µs (limit 2000.0 µs)  101 miss(es), 0 allowed</span>
+        101 miss(es): 89 by long execution, 12 by late timer wake-up.
+        #1149 (4660 µs): ... ready but not running 14 µs ...; ran 3543 µs.
+        Main cause: long execution.
+
+# preemption
+<span class="bad">    ✗ deadline 2000 µs: 8245.2 µs (limit 2000.0 µs)  124 miss(es), 0 allowed</span>
+        124 miss(es): 97 by waiting for a CPU, 23 by late timer wake-up, 4 by long execution.
+        #1746 (8245 µs): ... ready but not running 1577 µs while preemption[4288535]
+        telemetry (prio 40) ran 1560 µs ...; ran 440 µs.</pre></div>
+<details><summary>Answer: what is each one, and what would you change?</summary>
+<p><b>Overload</b>: the loop itself ran 3543 µs in one period. Nothing took the CPU from it (it was ready for only 14 µs): it simply had more work than time. <code>89 by long execution</code> says so. Change the code: shorten the batch, or move it off the control thread.</p>
+<p><b>Preemption</b>: the loop was <em>ready</em> for 1577 µs while a priority 40 <code>telemetry</code> thread ran 1560 µs. It ran only 440 µs itself. <code>97 by waiting for a CPU</code> names the thread that took the CPU. Change the system: lower or move the telemetry thread, or pin it to another CPU. kevlens tells you the cause and the culprit; it does not choose the fix.</p>
+<p>The scenario README for each (<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/02-overload/README.md">02</a>, <a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/03-preemption/README.md">03</a>) records the same diagnosis.</p></details>
+<div class="note tip"><b class="t">Tip</b>When a miss says <strong>ready but not running</strong>, ask <em>who ran instead</em>. The report names the thread and its priority. When it says <strong>ran</strong> for a long time, look at your own code.</div>
+</section>
+
+<section class="step" data-title="Inversion by message passing" data-min="8" id="s6">
+<header><div class="kick">Step 6</div><h1>Lab 4 · An inversion through message passing</h1><div class="dur">8 min</div></header>
+<p>QNX threads talk by sending messages. A client blocks until the server replies;
+when it does, the server's thread normally runs at the client's priority, so a
+low-priority server does not slow a high-priority client. Scenario 5
+(<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/05-message-chain/msg_chain.c"><code>msg_chain.c</code></a>) builds a chain:</p>
+<div class="pre out"><span class="lbl">output</span><pre>client (prio 30) --send--&gt; gateway --send--&gt; worker (prio 10)
+                        and a prio 20 hog computes about 4 ms after each request</pre></div>
+<p><code>-m inherit</code> uses default channels. <code>-m fixed</code> creates the worker's channel with
+the QNX flag <code>_NTO_CHF_FIXED_PRIORITY</code>, so the worker keeps <strong>its own</strong> priority
+10 instead of the client's:</p>
+<div class="pre out"><span class="lbl">c</span><pre>chid_worker = ChannelCreate(fixed ? _NTO_CHF_FIXED_PRIORITY : 0);</pre></div>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c006-msg-chain-fixed.jsonl.gz -c scenarios/05-message-chain/kevlens.yaml</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre><span class="bad">FAIL</span>  no priority inversion over 1000 µs: worst 42.04 ms
+<span class="bad">FAIL</span>  ctrl_request  prio 30 client, request goes client -&gt; gateway -&gt; worker
+<span class="bad">    ✗ deadline 6000 µs: 46.52 ms (limit 6000.0 µs)  17 miss(es), 0 allowed</span>
+        17 miss(es): 17 by priority inversion.
+        #216 (46524 µs): ... blocked 45688 µs in REPLY; ran 17 µs. Main cause:
+        priority inversion. It waited 45688 µs for a reply ... held by
+        msg_chain gateway (prio 30), which waited for msg_chain worker (prio 10)</pre></div>
+<p>Read the chain: the client is <code>blocked in REPLY</code>, waiting for the gateway; the
+gateway is waiting for the worker; the worker is priority 10, so the prio 20 hog
+and the QNX disk driver run first. kevlens follows the chain from the client
+down to the thread that is actually holding it up.</p>
+<p>With default channels, the same program:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c006-msg-chain-inherit.jsonl.gz -c scenarios/05-message-chain/kevlens.yaml</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre><span class="ok">PASS</span>  no priority inversion over 1000 µs: worst 0.0 µs
+<span class="ok">    ✓ deadline 6000 µs: 5260.3 µs (limit 6000.0 µs)  0 miss(es), 0 allowed</span></pre></div>
+<p><strong>Live.</strong> Two live runs each: <code>-m inherit</code> met every deadline both times (0
+misses of 250); <code>-m fixed</code> missed <strong>95 and 121</strong>, all by priority inversion.</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>C=scenarios/05-message-chain/kevlens.yaml
+kevlens run $T --upload target/build/x86_64/msg_chain -s 6 -c $C -- ./msg_chain -m inherit -n 250
+kevlens run $T --upload target/build/x86_64/msg_chain -s 6 -c $C -- ./msg_chain -m fixed -n 250</pre></div>
+<details><summary>Check yourself: when would you want <code>_NTO_CHF_FIXED_PRIORITY</code> anyway?</summary><p>When a server must keep a fixed priority regardless of who calls it, for example to protect its own deadlines from a low-priority client's callers. The price is exactly what this lab shows: a high-priority client can now wait behind unrelated mid-priority work. The point of the check is to see that price in numbers, not to ban the flag.</p></details>
+</section>
+
+<section class="step" data-title="A ceiling across two CPUs" data-min="8" id="s7">
+<header><div class="kick">Step 7</div><h1>Lab 5 · A ceiling across two CPUs</h1><div class="dur">8 min</div></header>
+<p>Scenario 4 protected the mutex with priority <strong>inheritance</strong>: the holder is
+raised only when a higher thread is waiting. Scenario 9
+(<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/09-priority-ceiling/ceiling.c"><code>ceiling.c</code></a>) uses the other POSIX
+protocol, <code>PTHREAD_PRIO_PROTECT</code>: the mutex has a <strong>ceiling</strong> priority (30), and
+whoever holds it runs at that priority whether or not anyone is waiting. Here
+<code>low</code> and <code>med</code> share CPU 0 and <code>high</code> waits from CPU 1.</p>
+<div class="pre out"><span class="lbl">c</span><pre>pthread_mutexattr_setprotocol(&amp;ma, PTHREAD_PRIO_PROTECT);
+pthread_mutexattr_setprioceiling(&amp;ma, CEILING);   /* 30 */</pre></div>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c014-ceiling-none.jsonl.gz -c scenarios/09-priority-ceiling/kevlens.yaml
+kevlens check tests/golden/c014-ceiling-on.jsonl.gz   -c scenarios/09-priority-ceiling/kevlens.yaml</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre># without a ceiling (-m none)
+<span class="bad">    ✗ deadline 7000 µs: 59.49 ms (limit 7000.0 µs)  248 miss(es), 0 allowed</span>
+        248 miss(es): 248 by priority inversion.
+
+# with the ceiling
+<span class="ok">PASS</span>  no priority inversion over 1000 µs: worst 0.0 µs
+<span class="ok">    ✓ deadline 7000 µs: 4367.8 µs (limit 7000.0 µs)  0 miss(es), 0 allowed</span></pre></div>
+<p><strong>Live.</strong> Two live runs each: with the ceiling, <strong>0 and 0</strong> misses of 250;
+without it, <strong>249 and 250</strong>, all by priority inversion.</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>C=scenarios/09-priority-ceiling/kevlens.yaml
+kevlens run $T --upload target/build/x86_64/ceiling -s 5 -c $C -- ./ceiling -m ceiling -n 250
+kevlens run $T --upload target/build/x86_64/ceiling -s 5 -c $C -- ./ceiling -m none -n 250</pre></div>
+<p><strong>Two things worth knowing.</strong></p>
+<ol>
+<li><strong>The kernel does not log a ceiling boost as an event.</strong> None of <code>low</code>'s 250
+   locks is followed by a state record of <code>low</code> within 10 µs; the next record,
+   which carries priority 30, comes 43 µs later at the earliest and 865 µs at
+   the median. Until then the trace shows the holder at its old priority, so
+   kevlens counts an inversion only while the holder is ready and its record
+   says otherwise. This is a limit of what the trace records, written down in
+   the repository's findings (C-014) rather than guessed at.</li>
+<li><strong>The deadline here is 7 ms for a reason.</strong> At 5 ms, repeat runs with the
+   ceiling missed between 0 and 11 of 250. At 7 ms, the same runs had 0. A
+   contract that sits right on the jitter of the machine is a flaky contract;
+   measure the spread, then set the limit.</li>
+</ol>
+<details><summary>Check yourself: why can't the check just say "use a ceiling"?</summary><p>Because it only knows what the kernel recorded: who held the mutex, who waited, and who ran instead. It reports that, and the fix (inheritance, a ceiling, a different design) is your engineering decision, made with the numbers in front of you.</p></details>
+</section>
+
+<section class="step" data-title="Catch a regression" data-min="8" id="s8">
+<header><div class="kick">Step 8</div><h1>Lab 6 · Catch a regression that still meets its deadline</h1><div class="dur">8 min</div></header>
+<p>Unit tests pass when a change makes your loop slower. A deadline check passes
+too, as long as the loop is still fast enough. <strong><code>kevlens diff</code></strong> compares two
+runs and fails when the code got measurably worse, even with the deadline met.</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>G=tests/golden
+kevlens diff $G/c007-healthy-loop-base.jsonl.gz $G/c007-healthy-loop-w450.jsonl.gz \
+    --control $G/c007-healthy-loop-base-again.jsonl.gz \
+    -c scenarios/07-regression/kevlens.yaml
+echo &quot;exit $?&quot;</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre><span class="bad">WORSE</span>  ctrl_loop
+                                  base         new          change      noise
+      execution time  p50     352.6 µs    542.3 µs  +189.7 µs +54%   ±23.7 µs
+      execution time  p99     552.6 µs    929.8 µs  +377.3 µs +68%  ±139.5 µs
+      start latency   p50     584.4 µs    374.6 µs  -209.8 µs -36%  ±400.5 µs
+      ...
+<span class="bad">    ✗ execution time p50 352.6 µs → 542.3 µs (+189.7 µs, +54%)</span>
+    · median execution time grew by 189.7 µs: the code itself is slower
+<span class="bad">REGRESSED</span>  ctrl_loop
+exit 1</pre></div>
+<p>The candidate still passes <code>kevlens check</code> against its 2 ms deadline (its
+response time is 1662 µs), so a deadline check alone would have let it through.</p>
+<p>Look at the <code>noise</code> column and the <code>start latency</code> row. Start latency went
+<strong>down</strong> 36%, but the noise is ±400 µs: that row is just where the releases fell
+inside the clock tick. kevlens does not blame you for it. A change counts only
+if it is more than 10%, more than 50 µs, <strong>and</strong> more than twice the measured
+noise. That is how it separates "the code is slower" from "the host was busy".</p>
+<p>Why a control run? Capture <strong>base, candidate, base again</strong>. The spread between
+the two base runs measures drift on the machine. Compare the build with itself:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens diff $G/c007-healthy-loop-base.jsonl.gz $G/c007-healthy-loop-base-again.jsonl.gz \
+    -c scenarios/07-regression/kevlens.yaml</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre><span class="ok">NO REGRESSION</span>  1 section(s) compared</pre></div>
+<p><strong>Live.</strong> The scenario ships a script that captures base, candidate and control
+on the target and diffs them:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>scenarios/07-regression/regress.sh root@127.0.0.1 -p 2222 -i $KEY --known-hosts $KH
+echo &quot;exit $?&quot;                                  # 1: a regression
+CANDIDATE_UNITS=4000 scenarios/07-regression/regress.sh root@127.0.0.1 \
+    -p 2222 -i $KEY --known-hosts $KH           # same build twice: exit 0</pre></div>
+<p>On our run, the slower build was flagged (median execution +49%, noise ±3.7 µs)
+and the same build compared with itself exited 0. This time the slower build
+also missed 78 deadlines, so its contract failed as well; the checked-in capture
+is the clearer example of what <code>diff</code> adds, because there the deadline holds.</p>
+<details><summary>Check yourself: why not just compare the two medians?</summary><p>Because the run-to-run noise on a shared machine can be as large as the change you are looking for. In the first table, start latency "improved" by 210 µs for no reason at all. Measuring the noise is what makes the verdict trustworthy.</p></details>
+</section>
+
+<section class="step" data-title="Code you cannot change" data-min="7" id="s9">
+<header><div class="kick">Step 9</div><h1>Lab 7 · Check code you cannot change</h1><div class="dur">7 min</div></header>
+<p>Everything so far used a thread that called <code>kevlens_begin()</code> and
+<code>kevlens_end()</code> from <code>kevlens.h</code>. Often you cannot change the program: it is a
+third-party binary or a service nobody wants to touch. The kernel trace still
+records every thread's state changes, so a contract can name a <strong>thread</strong>.</p>
+<p><code>tests/golden/c013-bare-no-kevlens-h.jsonl.gz</code> is scenario 4 built with
+<code>-DKEVLENS_DISABLE</code>: the process is called <code>prio_bare</code>, it has no marks at all,
+and the trace has no kevlens events. Write the contract yourself, <code>threads.yaml</code>:</p>
+<div class="pre cmd"><span class="lbl">yaml</span><pre>version: 1
+priority_inversion: {max_us: 1000}
+threads:
+  prio_bare/high:          # process/thread
+    deadline_us: 7000      # from waking to going back to sleep
+    min_executions: 100</pre></div>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens info tests/golden/c013-bare-no-kevlens-h.jsonl.gz        # &quot;sections none&quot;
+kevlens check tests/golden/c013-bare-no-kevlens-h.jsonl.gz -c threads.yaml</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre><span class="bad">FAIL</span>  no priority inversion over 1000 µs: worst 8181.9 µs
+      230 inversion(s) over 1000 µs; worst: prio_bare[1396759] high at 2.6930 s
+      waited 10449 µs for mutex 0x479b3bc050 (protocol none) held by ... low (prio 10)
+<span class="bad">FAIL</span>  prio_bare/high
+      236 executions on prio_bare[1396759] high
+<span class="bad">    ✗ deadline 7000 µs: 11.10 ms (limit 7000.0 µs)  201 miss(es), 0 allowed</span>
+warning: prio_bare/high: not instrumented, so each job is timed from the moment
+the thread woke; a timer that fires late is not counted.</pre></div>
+<p>On a program that never included the header, kevlens still found the inversion:
+201 of 236 jobs missed, all by priority inversion, naming <code>med</code>. The check only
+needed a process and thread name (the ones the program sets with
+<code>pthread_setname_np()</code>).</p>
+<p><strong>What you give up.</strong> An un-instrumented thread cannot reveal a <strong>late timer</strong>:
+the release is the wake-up, so time between when the loop meant to wake and when
+the kernel woke it is not counted. A loop already late for its next period does
+not sleep, so two jobs are measured as one, and the last job before a thread
+exits is not counted. kevlens prints that warning every time. A report that
+states what it cannot see is more useful than one that pretends.</p>
+<details><summary>Check yourself: you must monitor a service whose source you do not have. Which of the lab 1 to 5 bugs can a thread contract catch, and which can it not?</summary><p>It catches anything that happens <em>after</em> the thread wakes: priority inversion, preemption, long execution, blocking on a mutex or a reply. It cannot catch a timer that fires late, because it does not know when the thread meant to wake. For that you need <code>kevlens_release()</code> in the source.</p></details>
+</section>
+
+<section class="step" data-title="Make it a gate" data-min="6" id="s10">
+<header><div class="kick">Step 10</div><h1>Lab 8 · Make it a gate</h1><div class="dur">6 min</div></header>
+<p>Everything above is an exit code, which is what CI understands: 0 pass, 1 a
+failed contract (or regression), 2 usage error, 3 unusable trace.</p>
+<p><strong>Start a contract for your own code.</strong> <code>kevlens init</code> writes one:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens init                       # writes kevlens.yaml</pre></div>
+<div class="pre cmd"><span class="lbl">yaml</span><pre>version: 1
+sections:
+  ctrl_loop:                    # the name passed to kevlens_name()
+    description: 500 Hz control loop
+    period_us: 2000             # it is released every 2 ms
+    deadline_us: 1000           # each run must finish within 1 ms of its release
+    allowed_misses: 0
+    max_start_latency_us: 500   # release jitter
+    p99_exec_us: 800
+    min_executions: 100</pre></div>
+<p>Edit the limits from your <strong>requirements</strong>, run on the target, look at the
+numbers, and only then decide the budget (Labs 1b and 5 showed what happens when
+a limit sits on the machine's jitter).</p>
+<p><strong>Check on every push.</strong> The repository ships a GitHub Action,
+<a href="https://github.com/CyberSarvesh/kevlens/blob/main/action.yml"><code>action.yml</code></a>. Its own CI uses it exactly like this, on a
+passing and a failing trace, and requires the failing one to fail the step with
+kevlens exit code 1:</p>
+<div class="pre cmd"><span class="lbl">yaml</span><pre>- uses: actions/checkout@v4
+- name: timing check
+  uses: ./                      # from another repository: CyberSarvesh/kevlens@main
+  with:
+    trace: tests/golden/c004-prio-inversion-inherit.jsonl.gz
+    contracts: scenarios/04-priority-inversion/kevlens.yaml</pre></div>
+<p>The Action installs kevlens, runs the check, uploads an HTML and a JUnit report
+as an artifact, and exposes the exit code as an output.</p>
+<div class="note info"><b class="t">Note</b>In this repository the trace is checked in. For your own project, capture it on the target with <code>kevlens run</code>, or in a job that can reach one, and give the Action that file. The repository's own CI does not boot QNX, so the live captures are a step you add where your hardware or emulator lives.</div>
+</section>
+
+<section class="step" data-title="Wrap-up and challenges" data-min="4" id="s11">
+<header><div class="kick">Step 11</div><h1>Wrap-up and challenges</h1><div class="dur">4 min</div></header>
+<p>You have used the QNX instrumented kernel, <code>tracelogger</code>, mutex protocols
+(<code>PTHREAD_PRIO_INHERIT</code>, <code>PTHREAD_PRIO_PROTECT</code>), high-resolution timers
+(<code>TIMER_TOLERANCE</code>), message-passing priority (<code>_NTO_CHF_FIXED_PRIORITY</code>) and
+thread names, to find and prove six different kinds of lateness.</p>
+<p>What each tool is for:</p>
+<table>
+<thead>
+<tr>
+<th>You want to know...</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>is it on time, and if not, why</td>
+<td><code>kevlens check</code></td>
+</tr>
+<tr>
+<td>the same, on a program you cannot change</td>
+<td>a <code>threads:</code> contract</td>
+</tr>
+<tr>
+<td>did my change make it worse</td>
+<td><code>kevlens diff --control</code></td>
+</tr>
+<tr>
+<td>the picture behind a miss</td>
+<td><code>kevlens ui</code></td>
+</tr>
+<tr>
+<td>on every push</td>
+<td>the GitHub Action</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Challenges</strong> (no answers given here; check yourself against the report):</p>
+<ol>
+<li>In Lab 2, write a contract for <code>hr_loop -H</code> that you think is honest about the
+   52 remaining misses, and justify the number.</li>
+<li>Write a <code>threads:</code> contract for the gateway thread in Lab 4 (hint: it waits
+   in <code>RECEIVE</code>, so use <code>idle: RECEIVE</code>). Does it agree with the client's
+   verdict?</li>
+<li>Take Lab 6's regression and find the smallest extra work (<code>-u</code> units) that
+   <code>diff</code> flags. How does it compare with the noise column?</li>
+</ol>
+<div class="note warn"><b class="t">Warning (limits)</b>All captures here are from QEMU x86_64. Timing there depends on the host machine. The target code cross-compiles for <code>aarch64le</code> but has not been run on ARM hardware.</div>
+<p>Repository: https://github.com/CyberSarvesh/kevlens (MIT). Written during the
+QNX Global Hackathon 2026.</p>
 </section>
 
 <div class="pager" id="pager"><button id="back" type="button">Back</button><button id="next" type="button" class="primary">Next</button></div>
@@ -342,7 +749,7 @@ sections:
   var start=0;
   if(location.hash){steps.forEach(function(s,i){if('#'+s.id===location.hash)start=i})}
   go(start,true);
-  document.title='Codelab: find and fix a priority inversion on QNX 8.0 ('+total+' min)';
+  document.title='Codelab: timing tests for QNX 8.0 ('+total+' min)';
 })();
 </script>
 </body>
