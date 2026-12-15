@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" class="nojs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codelab: find and fix a priority inversion on QNX 8.0</title>
+<meta name="description" content="A hands-on codelab of about 25 minutes: capture a QNX 8.0 kernel trace, find out why a real-time thread misses its deadline, fix it with PTHREAD_PRIO_INHERIT, and prove it with a repeatable check.">
+<meta property="og:title" content="Find and fix a priority inversion on QNX 8.0">
+<meta property="og:description" content="A hands-on codelab using real QNX 8.0 traces. About 25 minutes.">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307090c'/%3E%3Cpath d='M8 21l5-10 4 7 3-5 4 8' stroke='%233fdc6f' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#07090c;--bg2:#0b0e13;--panel:#0f1319;--panel2:#141a22;--line:#1e2631;--line2:#2a3442;
+  --ink:#e6edf3;--ink2:#a5b0bd;--ink3:#6b7785;--accent:#3fdc6f;--accent-ink:#04170b;
+  --accentsoft:rgb(63 220 111 / .12);--warn:#e3b341;--err:#ff6b6b;--info:#58a6ff;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgb(63 220 111 / .35)}
+a:hover{border-bottom-color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);padding:.1em .38em;border-radius:5px;color:#d7e3ee}
+.top{position:sticky;top:0;z-index:20;background:rgb(7 9 12 / .92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px}
+.brand{font-family:var(--mono);font-size:13px;color:var(--ink2);border:0;white-space:nowrap}
+.brand b{color:var(--accent);font-weight:600}
+.title{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.left{font-family:var(--mono);font-size:12px;color:var(--ink3);white-space:nowrap}
+.bar{height:3px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px}
+nav.steps{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 110px);overflow:auto}
+nav.steps h2{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:0 0 10px}
+nav.steps ol{list-style:none;margin:0;padding:0;counter-reset:s}
+nav.steps li{counter-increment:s}
+nav.steps button{all:unset;box-sizing:border-box;display:flex;width:100%;gap:10px;align-items:baseline;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink2);font-size:14px;line-height:1.35}
+nav.steps button::before{content:counter(s);font:600 11px var(--mono);color:var(--ink3);min-width:16px}
+nav.steps button:hover{background:var(--panel)}
+nav.steps button[aria-current=step]{background:var(--accentsoft);color:var(--ink)}
+nav.steps button[aria-current=step]::before{color:var(--accent)}
+nav.steps button.done::before{content:"\2713";color:var(--accent)}
+nav.steps small{margin-left:auto;font:11px var(--mono);color:var(--ink3);white-space:nowrap}
+main{min-width:0}
+.step{display:none}
+.nojs .step,.step.on{display:block}
+.step>header{margin-bottom:18px}
+.step .kick{font:600 12px var(--mono);color:var(--accent);letter-spacing:.08em;text-transform:uppercase}
+.step h1{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:6px 0 6px;letter-spacing:-.01em}
+.step .dur{font:12px var(--mono);color:var(--ink3)}
+.step h3{margin:28px 0 8px;font-size:17px}
+.step p,.step li{color:#cdd6df}
+.step ul,.step ol.n{padding-left:22px}
+.step li{margin:6px 0}
+.pre{position:relative;margin:14px 0}
+pre{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:13.5px/1.6 var(--mono);color:#d7e3ee;tab-size:4}
+.pre.cmd pre{border-color:var(--line2);background:#0a0d12}
+.pre.cmd pre::before{content:"";}
+.pre .lbl{position:absolute;top:8px;right:84px;font:10px var(--mono);letter-spacing:.1em;color:var(--ink3);text-transform:uppercase;pointer-events:none}
+.pre button.copy{position:absolute;top:6px;right:8px;font:600 11px var(--mono);background:var(--panel2);color:var(--ink2);border:1px solid var(--line2);border-radius:6px;padding:4px 9px;cursor:pointer}
+.pre button.copy:hover{color:var(--ink);border-color:var(--accent)}
+.pre.out pre{color:#aeb9c5}
+.ok{color:var(--accent)}.bad{color:var(--err)}.dim{color:var(--ink3)}
+.note{margin:18px 0;padding:14px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--panel)}
+.note b.t{display:block;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.note.info{border-color:rgb(88 166 255 / .35)}.note.info b.t{color:var(--info)}
+.note.warn{border-color:rgb(227 179 65 / .4)}.note.warn b.t{color:var(--warn)}
+.note.tip{border-color:rgb(63 220 111 / .35)}.note.tip b.t{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--ink2);font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+.pager button{font:600 14px var(--sans);padding:10px 18px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);cursor:pointer}
+.pager button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pager button:disabled{opacity:.35;cursor:default}
+.nojs .pager{display:none}
+.foot{margin-top:50px;font-size:13px;color:var(--ink3)}
+details{border:1px solid var(--line2);border-radius:10px;background:var(--panel);padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.kbd{font:11px var(--mono);color:var(--ink3)}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:14px}
+  nav.steps{position:static;max-height:none}
+  nav.steps ol{display:flex;gap:6px;overflow:auto;padding-bottom:6px}
+  nav.steps li{flex:0 0 auto}
+  nav.steps button{width:auto;white-space:nowrap}
+  nav.steps small{display:none}
+  nav.steps h2{display:none}
+  .left{display:none}
+}
+@media print{.top,nav.steps,.pager{display:none}.wrap{display:block}.step{display:block!important;page-break-after:always}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-in">
+    <a class="brand" href="/" title="sarveshmohite.me"><b>$</b> sarveshmohite.me</a>
+    <div class="title">Find and fix a priority inversion on QNX 8.0</div>
+    <div class="left" id="left"></div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+
+<div class="wrap">
+<nav class="steps" aria-label="Steps"><h2>Steps</h2><ol id="nav"></ol></nav>
+<main id="main">
+
+<section class="step" data-title="Overview" data-min="1" id="s1">
+<header><div class="kick">Step 1</div><h1>Overview</h1><div class="dur">1 min</div></header>
+<p>You will take a real-time program that sometimes misses its deadline, find out from the QNX kernel trace exactly why it is late, fix it with one line, and prove with a repeatable check that the fix works.</p>
+<h3>What you will learn</h3>
+<ul>
+<li>Capture an instrumented-kernel trace on QNX 8.0 with <code>tracelogger</code>.</li>
+<li>Tell a priority inversion from other kinds of lateness.</li>
+<li>Fix it with a <code>PTHREAD_PRIO_INHERIT</code> mutex.</li>
+<li>Turn "it feels faster" into a pass/fail check that CI can run.</li>
+</ul>
+<h3>Two ways to follow along</h3>
+<ul>
+<li><b>Part A needs no QNX.</b> It uses real captures that ship in the repository.</li>
+<li><b>Part B runs live on QNX 8.0</b> in QEMU, using the repository's <a href="https://github.com/CyberSarvesh/kevlens/blob/main/docs/SETUP_QNX.md">QNX setup notes</a>.</li>
+</ul>
+<p>You can do Part A alone and still finish the lesson.</p>
+<div class="note info"><b class="t">Where the numbers come from</b>Everything here was run on QNX SDP 8.0 (Build 141) under QEMU x86_64 with two CPUs. Every number quoted is copied from a real run; where two runs differ, the text says so.</div>
+<h3>You need</h3>
+<ul>
+<li>A Linux, macOS or WSL shell with <code>git</code> and Python 3.</li>
+<li>For Part B only: QNX SDP 8.0 (free for non-commercial use) and QEMU.</li>
+</ul>
+</section>
+
+<section class="step" data-title="The idea" data-min="2" id="s2">
+<header><div class="kick">Step 2</div><h1>The idea in one minute</h1><div class="dur">2 min</div></header>
+<p>Three threads share CPU 0 and one mutex (scenario 4, <a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/prio_inversion.c"><code>prio_inversion.c</code></a>):</p>
+<table>
+<tr><th>Thread</th><th>Priority</th><th>Does</th></tr>
+<tr><td><code>low</code> (section <code>low_logger</code>)</td><td>10</td><td>locks the mutex, about 3 ms of work, unlocks</td></tr>
+<tr><td><code>high</code> (section <code>high_ctrl</code>)</td><td>30</td><td>needs the mutex for about 0.2 ms; must finish within 7 ms of its release</td></tr>
+<tr><td><code>med</code> (section <code>med_hog</code>)</td><td>20</td><td>about 5 ms of work; never touches the mutex</td></tr>
+</table>
+<p>If <code>low</code> holds the mutex when <code>high</code> asks for it, <code>high</code> must wait. That is normal. The trouble is <code>med</code>: it has a higher priority than <code>low</code>, so it preempts <code>low</code>, and <code>low</code> cannot finish and unlock. <code>high</code> is now waiting for <code>med</code>, which has a lower priority than <code>high</code>. That is a <b>priority inversion</b>.</p>
+<p>QNX lets you choose the mutex protocol. With <code>PTHREAD_PRIO_INHERIT</code> the kernel raises <code>low</code> to <code>high</code>'s priority while <code>high</code> waits, so <code>med</code> cannot preempt it.</p>
+<p>The program takes <code>-m none</code> (no protocol, the bug) or <code>-m inherit</code> (the fix).</p>
+</section>
+
+<section class="step" data-title="Install and read the bug" data-min="4" id="s3">
+<header><div class="kick">Step 3 · Part A</div><h1>Install, then read the buggy run</h1><div class="dur">4 min</div></header>
+<h3>Install</h3>
+<div class="pre cmd"><span class="lbl">shell</span><pre>git clone https://github.com/CyberSarvesh/kevlens &amp;&amp; cd kevlens
+pip install .</pre></div>
+<h3>Check the buggy run</h3>
+<p><code>tests/golden/c004-prio-inversion-none.jsonl.gz</code> is a real trace of <code>prio_inversion -m none -n 250</code> on QNX 8.0. The contract (<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/kevlens.yaml"><code>kevlens.yaml</code></a>) says <code>high_ctrl</code> must finish within 7000 µs and no priority inversion may last longer than 1000 µs.</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c004-prio-inversion-none.jsonl.gz \
+    -c scenarios/04-priority-inversion/kevlens.yaml
+echo "exit $?"</pre></div>
+<p>The check fails and exits 1. The lines that matter (trimmed):</p>
+<div class="pre out"><span class="lbl">output</span><pre><span class="bad">FAIL</span>  high_ctrl  prio 30, needs the mutex shared with low_logger
+      250 executions on prio_inversion[2555927] high
+    <span class="bad">✗ deadline 7000 µs: 19.03 ms (limit 7000.0 µs)  216 miss(es), 0 allowed</span>
+      why:
+        216 miss(es): 216 by priority inversion.
+        #194 (19027 µs): ... blocked 18233 µs in MUTEX; ran 254 µs. Main cause:
+        priority inversion. It waited 18233 µs for mutex 0x13c56c2050
+        (protocol none) held by prio_inversion[2555927] low (prio 10); it ran
+        1748 µs, was ready but preempted 16486 µs. PRIORITY INVERSION:
+        prio_inversion[2555927] med (prio 20) ran 11512 µs, devb-eide[65544]
+        eide_driver_thread (prio 21) ran 3794 µs while a prio 30 thread waited.</pre></div>
+<p>Read that sentence slowly. It is the whole story, and every part of it comes from the kernel's own events:</p>
+<ul>
+<li><code>blocked 18233 µs in MUTEX</code>: <code>high</code> was blocked, not computing.</li>
+<li><code>held by ... low (prio 10)</code>: who owned the mutex.</li>
+<li><code>ready but preempted 16486 µs</code>: the owner wanted to run but could not.</li>
+<li><code>med (prio 20) ran 11512 µs</code>: who ran instead. The QNX disk driver thread (prio 21) also got in, for 3794 µs.</li>
+</ul>
+<p>216 of 250 executions missed, and <b>all 216 are attributed to priority inversion</b>, so you know where to look.</p>
+</section>
+
+<section class="step" data-title="Check the fix" data-min="2" id="s4">
+<header><div class="kick">Step 4 · Part A</div><h1>Check the fixed run</h1><div class="dur">2 min</div></header>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check tests/golden/c004-prio-inversion-inherit.jsonl.gz \
+    -c scenarios/04-priority-inversion/kevlens.yaml
+echo "exit $?"</pre></div>
+<div class="pre out"><span class="lbl">output</span><pre><span class="ok">PASS</span>  no priority inversion over 1000 µs: worst 0.0 µs
+<span class="ok">PASS</span>  high_ctrl  prio 30, needs the mutex shared with low_logger
+    <span class="ok">✓ deadline 7000 µs: 5872.3 µs (limit 7000.0 µs)  0 miss(es), 0 allowed</span>
+PASSED  1 section(s) met their timing contracts</pre></div>
+<p>Same program, one different mutex protocol: 0 misses of 250, exit 0.</p>
+<div class="note info"><b class="t">Remember this</b>This is one checked-in capture. Step 9 looks at what happens on repeated live runs.</div>
+</section>
+
+<section class="step" data-title="See it in the browser" data-min="2" id="s5">
+<header><div class="kick">Step 5 · Part A</div><h1>See it</h1><div class="dur">2 min</div></header>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens ui</pre></div>
+<p>Open the capture C-004 with no inheritance and pick the worst execution (#194). In the timing diagram, <code>high</code> is blocked on the mutex, <code>low</code> is ready but not running, and <code>med</code> is drawn running in its place.</p>
+<p>Then open the inherit capture and find the label where <code>low</code> runs at the boosted priority 30.</p>
+<div class="note tip"><b class="t">Why this helps</b>The timing diagram draws the same facts as the sentence in Step 3. When a miss is not obvious from the numbers, the picture usually is.</div>
+</section>
+
+<section class="step" data-title="Build and boot" data-min="3" id="s6">
+<header><div class="kick">Step 6 · Part B</div><h1>Build and boot on QNX 8.0</h1><div class="dur">3 min</div></header>
+<p>Follow <a href="https://github.com/CyberSarvesh/kevlens/blob/main/docs/SETUP_QNX.md">SETUP_QNX.md</a> once to get SDP 8.0 and a QEMU image. Then, from the repository root:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>source ~/qnx800/qnxsdp-env.sh
+make -C target                   # qcc builds every scenario, including prio_inversion
+tools/qemu-run.sh -d             # boots the instrumented kernel in QEMU, about 25 s</pre></div>
+<div class="note info"><b class="t">Why an instrumented kernel</b>The image runs <code>procnto-smp-instr</code>, the instrumented QNX kernel. A normal kernel does not log thread-state changes; this one does, and that is what makes the rest possible.</div>
+</section>
+
+<section class="step" data-title="Run the bug live" data-min="3" id="s7">
+<header><div class="kick">Step 7 · Part B</div><h1>Run the bug</h1><div class="dur">3 min</div></header>
+<p><code>kevlens run</code> copies the program to the target, starts <code>tracelogger</code> there, runs your command, fetches the trace and checks it:</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>KH=$HOME/qnx-images/x86_64/local/ssh-ident
+KEY=$HOME/.ssh/qnx_vm_ed25519
+T="-t root@127.0.0.1 -p 2222 -i $KEY --known-hosts $KH"
+C=scenarios/04-priority-inversion/kevlens.yaml
+
+kevlens run $T --upload target/build/x86_64/prio_inversion -s 6 -c $C \
+    --out captures/codelab -- ./prio_inversion -m none -n 250
+echo "exit $?"</pre></div>
+<p>You should see the same story as Part A, with your own numbers. Four live runs of <code>-m none</code> on the machine used to write this missed <b>171, 111, 109 and 164</b> of 250 deadlines, every one attributed to priority inversion. The exact count changes between runs, because the timing of the three threads is not identical each time; the diagnosis does not change.</p>
+</section>
+
+<section class="step" data-title="Apply the fix" data-min="2" id="s8">
+<header><div class="kick">Step 8 · Part B</div><h1>Apply the fix</h1><div class="dur">2 min</div></header>
+<p>Look at how the program picks the protocol (<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/04-priority-inversion/prio_inversion.c"><code>prio_inversion.c</code></a>):</p>
+<div class="pre out"><span class="lbl">c</span><pre>pthread_mutexattr_t ma;
+pthread_mutexattr_init(&amp;ma);
+int rc = pthread_mutexattr_setprotocol(&amp;ma, protocol);
+...
+pthread_mutex_init(&amp;lock, &amp;ma);</pre></div>
+<p><code>protocol</code> is <code>PTHREAD_PRIO_NONE</code> for <code>-m none</code> and <code>PTHREAD_PRIO_INHERIT</code> for <code>-m inherit</code>. Switching the protocol is the entire fix. In your own code it is the same one line: pass <code>PTHREAD_PRIO_INHERIT</code> to <code>pthread_mutexattr_setprotocol</code> before you create the mutex.</p>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens run $T --upload target/build/x86_64/prio_inversion -s 6 -c $C \
+    --out captures/codelab -- ./prio_inversion -m inherit -n 250
+echo "exit $?"</pre></div>
+<p>The inversion check passes:</p>
+<div class="pre out"><span class="lbl">output</span><pre><span class="ok">PASS</span>  no priority inversion over 1000 µs: worst 0.0 µs</pre></div>
+</section>
+
+<section class="step" data-title="Read the result honestly" data-min="4" id="s9">
+<header><div class="kick">Step 9 · Part B</div><h1>Read the result honestly</h1><div class="dur">4 min</div></header>
+<div class="note warn"><b class="t">Something worth learning from</b>On the QEMU machine used to write this, the strict contract (<code>allowed_misses: 0</code>) did <b>not</b> always exit 0 with <code>-m inherit</code>.</div>
+<p>Seven live runs missed <b>1, 1, 4, 1, 1, 1 and 4</b> of 250 deadlines; the checked-in capture C-004 (Part A) missed 0. Compare that to 109 to 171 misses without inheritance.</p>
+<p>The report says what those few are. They are not priority inversion (the inversion check read 0.0 µs in every run). A typical line is:</p>
+<div class="pre out"><span class="lbl">output</span><pre>1 miss(es): 1 by blocked in state MUTEX.</pre></div>
+<p><code>high</code> still has to wait for <code>low</code> to finish its roughly 3 ms critical section and unlock, and under QEMU, whose timing depends on the host, that wait is occasionally longer than the margin. Priority inheritance bounds the wait to the holder's critical section. It does not make the wait zero.</p>
+<p>This is a real engineering decision, and the check lets you make it explicitly. If your system can tolerate a small number of late frames, say so in the contract. Copy the scenario contract and add one line:</p>
+<div class="pre cmd"><span class="lbl">tolerant.yaml</span><button class="copy" type="button">Copy</button><pre>version: 1
+priority_inversion: {max_us: 1000}
+sections:
+  high_ctrl:
+    description: prio 30, needs the mutex shared with low_logger
+    deadline_us: 7000
+    allowed_misses: 5
+    min_executions: 100</pre></div>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kevlens check captures/codelab/&lt;one of your inherit captures&gt;.jsonl -c tolerant.yaml</pre></div>
+<p>Run on each capture above, this contract <b>passes all six</b> repeat <code>-m inherit</code> runs (1 to 4 misses, 5 allowed) and <b>still fails all three</b> repeat <code>-m none</code> runs (109, 111 and 164 misses).</p>
+<div class="note warn"><b class="t">One caution</b>The limit of 5 was chosen after looking at these runs, so it shows the contract can separate the two cases, not that 5 is right for your system. Choose the budget from your requirements first.</div>
+<h3>Stop the VM</h3>
+<div class="pre cmd"><span class="lbl">shell</span><pre>kill "$(cat ~/qnx-images/x86_64/output/qemu.pid)"</pre></div>
+</section>
+
+<section class="step" data-title="Under the hood and next steps" data-min="3" id="s10">
+<header><div class="kick">Step 10</div><h1>Under the hood, and what next</h1><div class="dur">3 min</div></header>
+<h3>What just happened</h3>
+<ul>
+<li>The instrumented kernel <code>procnto-smp-instr</code> logged every thread state change, mutex wait and clock tick as a trace event.</li>
+<li><code>tracelogger</code> on the target wrote those events to a <code>.kev</code> file.</li>
+<li><code>libtraceparser</code> read the file on the host. kevlens's exporter turns it into JSON lines, and its output was checked event for event against QNX's own <code>traceprinter</code>.</li>
+<li><code>kevlens.h</code> (included by <code>prio_inversion.c</code>) writes a begin and end mark into the same trace around each <code>high</code> execution, so the checker knows where each execution starts and ends. Contracts can also name a thread in a program that never included the header, with less detail.</li>
+<li>The checker pairs marks with the kernel's events, adds up where the time went for each late execution, and names the cause.</li>
+</ul>
+<h3>Check your understanding</h3>
+<details><summary>1. Which thread prevented <code>low</code> from unlocking, and what was its priority relative to <code>high</code>?</summary><p><code>med</code>, at priority 20, lower than <code>high</code> at 30 but higher than <code>low</code> at 10. (The QNX disk driver thread at priority 21 also ran for a while.)</p></details>
+<details><summary>2. Why does <code>PTHREAD_PRIO_INHERIT</code> not make the wait zero?</summary><p><code>high</code> still waits for <code>low</code> to finish its critical section, about 3 ms. Inheritance only stops other threads from stretching that wait.</p></details>
+<details><summary>3. Why is "1 miss, blocked in MUTEX" a different finding from "216 misses, all priority inversion"?</summary><p>The first is a bounded wait that was slightly too long on a noisy host; the second is an unbounded wait caused by a lower-priority thread running instead of the lock holder. They need different fixes.</p></details>
+<h3>Go further</h3>
+<ul>
+<li><b>Scenario 9</b> (<a href="https://github.com/CyberSarvesh/kevlens/blob/main/scenarios/09-priority-ceiling/README.md">README</a>) does the same job with a priority-ceiling mutex (<code>PTHREAD_PRIO_PROTECT</code>) across two CPUs. Real captures there show 0 of 250 misses with a ceiling and 248 without.</li>
+<li>Put the check in CI: <code>kevlens check</code> exits 0 on pass and 1 on a failed contract, and the repository includes a GitHub Action.</li>
+<li>Write a contract for your own thread. <code>kevlens init</code> writes a starter file.</li>
+</ul>
+<div class="note info"><b class="t">Limits</b>All captures in this lesson are from QEMU x86_64. Timing there depends on the host machine. The target code cross-compiles for <code>aarch64le</code> but has not been run on ARM hardware.</div>
+<p class="foot">Source and full repository: <a href="https://github.com/CyberSarvesh/kevlens">github.com/CyberSarvesh/kevlens</a> (MIT). The same lesson as plain text: <a href="https://github.com/CyberSarvesh/kevlens/blob/main/docs/CODELAB.md">docs/CODELAB.md</a>. Written during the QNX Global Hackathon 2026 by Sarvesh Mohite.</p>
+</section>
+
+<div class="pager" id="pager"><button id="back" type="button">Back</button><button id="next" type="button" class="primary">Next</button></div>
+</main>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  root.classList.remove('nojs');
+  var steps=[].slice.call(document.querySelectorAll('.step'));
+  var nav=document.getElementById('nav'),bar=document.getElementById('bar'),left=document.getElementById('left');
+  var back=document.getElementById('back'),next=document.getElementById('next');
+  var total=steps.reduce(function(a,s){return a+(+s.dataset.min||0)},0);
+  var cur=0,seen={};
+  steps.forEach(function(s,i){
+    var li=document.createElement('li'),b=document.createElement('button');
+    b.type='button';
+    b.innerHTML='<span></span><small>'+s.dataset.min+' min</small>';
+    b.firstChild.textContent=s.dataset.title;
+    b.onclick=function(){go(i)};
+    li.appendChild(b);nav.appendChild(li);
+  });
+  [].forEach.call(document.querySelectorAll('.pre.cmd'),function(p){
+    if(p.querySelector('button.copy'))return;
+    var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';
+    p.insertBefore(b,p.querySelector('pre'));
+  });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button.copy');if(!b)return;
+    var t=b.parentNode.querySelector('pre').innerText;
+    var done=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){})}
+  });
+  function go(i,noScroll){
+    if(i<0||i>=steps.length)return;
+    seen[cur]=true;cur=i;
+    steps.forEach(function(s,k){s.classList.toggle('on',k===i)});
+    [].forEach.call(nav.querySelectorAll('button'),function(b,k){
+      if(k===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+      b.classList.toggle('done',!!seen[k]&&k!==i);
+    });
+    var rem=0;for(var k=i;k<steps.length;k++)rem+=(+steps[k].dataset.min||0);
+    left.textContent='Step '+(i+1)+' of '+steps.length+' · about '+rem+' min left';
+    bar.style.width=((i+1)/steps.length*100)+'%';
+    back.disabled=i===0;
+    next.textContent=i===steps.length-1?'Done':'Next';
+    next.disabled=i===steps.length-1;
+    if(location.hash!=='#'+steps[i].id)history.replaceState(null,'','#'+steps[i].id);
+    if(!noScroll)window.scrollTo({top:0});
+  }
+  back.onclick=function(){go(cur-1)};
+  next.onclick=function(){go(cur+1)};
+  document.addEventListener('keydown',function(e){
+    if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1);
+  });
+  var start=0;
+  if(location.hash){steps.forEach(function(s,i){if('#'+s.id===location.hash)start=i})}
+  go(start,true);
+  document.title='Codelab: find and fix a priority inversion on QNX 8.0 ('+total+' min)';
+})();
+</script>
+</body>
+</html>
