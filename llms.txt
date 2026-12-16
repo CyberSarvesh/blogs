@@ -4,6 +4,8 @@
 
 ## Writing
 
+- [What I got wrong, and wrote down: building kevlens, part 2](https://blog.sarveshmohite.me/kevlens-what-i-got-wrong-and-wrote-down/) (2026-12-16): Building kevlens for the QNX Global Hackathon, 11 to 15 December: dropped trace events, a model that wrote a patch, a ceiling mutex the kernel does not log, and a fix that did not always fix.
+- [A late run leaves no stack trace: building kevlens, part 1](https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/) (2026-12-15): Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed.
 - [The night before the deadline, I made the graph show its work](https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/) (2026-12-12): Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote.
 - [It worked, until I used it as a learner](https://blog.sarveshmohite.me/lumen-broke-when-i-used-it/) (2026-12-10): Building Lumen, part 2: a live map, notes that sit inside the graph, instruments the tutor can drive, and the bugs that only showed up once a real model and a real person got involved.
 - [Explaining it again will not help if the mistake is older](https://blog.sarveshmohite.me/lumen-a-tutor-that-remembers/) (2026-12-06): Building Lumen, part 1: a tutor that keeps what you know as a graph in Relate, so it can walk backwards from where you are stuck to where the trouble started.

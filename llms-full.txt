@@ -2,6 +2,421 @@
 
 ---
 
+# What I got wrong, and wrote down: building kevlens, part 2
+
+URL: https://blog.sarveshmohite.me/kevlens-what-i-got-wrong-and-wrote-down/
+Published: 2026-12-16
+Tags: qnx, real-time, hackathon, testing, python
+
+> Building kevlens for the QNX Global Hackathon, 11 to 15 December: dropped trace events, a model that wrote a patch, a ceiling mutex the kernel does not log, and a fix that did not always fix.
+
+[Part 1](../kevlens-a-late-run-leaves-no-stack-trace/) ended on a tidy note: a tool that reads a QNX kernel trace, checks
+it against a deadline, and says who held a thread up. This part is about the days after that, 11 to 15 December, when
+the work stopped being tidy. Most of what follows is something I got wrong, found out, and wrote down.
+
+[kevlens](https://github.com/CyberSarvesh/kevlens) was my entry for the QNX Global Hackathon, in the developer tooling
+category. It went in on 15 December.
+
+## Making it something a stranger could run
+
+On 11 December, between features, I read the README as a stranger would and tried the install the way they would. It
+did not hold up.
+
+- The quick start is now a program that compiles, with the exact text it prints.
+- The browser explorer, `kevlens ui`, could not find its example captures after a normal `pip install`.
+- On Windows pipes, output that was not UTF-8 crashed it.
+- I made the README say what was and was not known about ARM: the target code *builds* for `aarch64le`, and it has not
+  been run on ARM hardware, because I do not have any.
+
+CI now runs the tests on Python 3.10 to 3.13, on Linux, Windows and macOS, and also runs `kevlens check` against every
+scenario's real capture and requires the right verdict. A change that makes the priority-inversion scenario stop failing
+for the right reason now breaks the build.
+
+## The timer I could not fix the way I planned
+
+Scenario 8 is a 500 Hz loop woken by a timer, with a deadline of 1 ms. My plan for the fix was to shorten the clock tick
+with `ClockPeriod()`. It does not work that way on QNX 8.0: the call only *reads* the tick, and you must pass NULL for
+the new value. The tick is a boot option for the kernel. Rebuilding the image would change the target every earlier
+capture came from, and busy-waiting burns a CPU.
+
+What QNX does offer is a per-timer fix. Give the timer a tolerance below one tick and it becomes a high-resolution
+timer:
+
+```c
+struct itimerspec tolerance = { .it_value = { .tv_nsec = 1 } };
+timer_settime(timer, TIMER_TOLERANCE, &tolerance, NULL);   // before arming the timer
+```
+
+Two runs each, 2,000 executions of a 1 ms deadline:
+
+| | median wait for the tick | misses |
+|---|---|---|
+| ordinary timer | 676.0 µs and 904.0 µs | 1,914 and 2,000 |
+| high-resolution timer | 103.5 µs on the first run | 52 on the first run |
+
+That is a large improvement, but it did not make the loop pass. With the big cause gone, the report shows what remains:
+52 misses, 37 still by late timer wake-ups, 13 by long execution, 2 by waiting for a CPU. Fixing the main cause makes
+the next ones visible.
+
+## Giving a model a job, and keeping it honest
+
+The hackathon rewards AI creativity, and I did not want to paste a chatbot onto a timing tool. The honest question was:
+what would a model be *good* for here?
+
+It is good at proposing a patch. It is bad at deciding whether a patch worked, because a verdict from a model cannot be
+reproduced. So I wrote that into the design:
+
+- `kevlens fix` sends the failing evidence and one source file to a model. It writes the answer and a patch to files.
+  It applies nothing.
+- No verdict comes from a model. Only rebuilding, rerunning and `kevlens check` show whether the patch worked.
+- `kevlens fix --prompt-only` shows exactly what would be sent.
+- A second piece, `kevlens mcp`, lets a coding agent check, explain and compare traces. Both are optional; the core
+  analyser needs only PyYAML.
+
+I ran it for real. It was given the failing priority-inversion capture and the source, and a Gemini model proposed a
+one-line patch: change the mutex protocol to `PTHREAD_PRIO_INHERIT`. I built that, ran it ten times, and ran the
+original ten times:
+
+| | exit code on every run |
+|---|---|
+| original, ten runs | 1 (contract failed) |
+| patched, ten runs | 0 (passed) |
+
+The `diff` between them said `high_ctrl` improved from 188 misses to 0. It also reported `med_hog` as **worse**, which is
+correct: with inheritance, `med` no longer runs while `low` holds the lock `high` needs. I put that in the evidence
+folder instead of hiding it, next to a note I wrote before anyone could quote it: this fix is already offered by the
+scenario as `-m inherit`, so it shows the loop works, not that a model can solve a hard timing bug.
+
+## The 11 of 36 problem
+
+Around then, some captures began coming back with thousands of events missing, and `kevlens check` refused them (exit
+code 3). I do not want a verdict on a trace with holes in it, so refusing was right. But it was happening too often.
+
+`tracelogger` has buffer settings, `-k` for the kernel and `-b` for its own. I tried raising them and measured instead of
+guessing:
+
+| How captured | tracelogger buffers | Captures with drops |
+|---|---|---|
+| `kevlens run`, interleaved | defaults | 7 of 16 |
+| `kevlens run`, interleaved | `-k 128 -b 512` | 0 of 16 |
+| `kevlens run`, new default | `-k 128 -b 512` | 0 of 20 |
+
+So `kevlens run` now uses the larger buffers by default: 11 of 36 captures dropped events with the defaults, and 0 of 36
+with `-k 128 -b 512`. The cost is about 2 MB of kernel memory per CPU, noted in the docs.
+
+Here is the part I could not explain. Running `kevlens-capture` in a loop on the *target* never reproduced the drops,
+with any settings, 8 captures each. Captures driven over `kevlens run` are different somehow, and uploading the files
+first made no difference. I wrote that down as unexplained, because it still is.
+
+## Reading my own code looking for faults
+
+On 12 December I stopped writing and read the analyser's core with the question "what would a stranger's trace do to
+this?". I found real faults, and each got a test:
+
+- A thread that was *hung* at the end of a trace was not counted against its deadline. An execution that never
+  finished now counts as a miss once it is overdue.
+- A contract file with a repeated key silently used the last one. Repeated keys and non-finite limits are errors now.
+- Damaged traces gave confusing errors, or worse, results. They are rejected with a clear message.
+- File and network errors exited with code 1, which means "a contract failed". They now exit 2, so CI can tell a broken
+  setup from a broken deadline.
+- The browser explorer was listening more widely than it needed to. It is localhost only.
+
+None of that is exciting. Each fix has a test, so a CI run that goes green means what it says.
+
+## Checking a thread nobody marked
+
+By 14 December the question I kept asking was: what if you cannot change the program? So contracts can now name a
+thread, `process/thread`, and kevlens builds an ordinary section from the kernel's thread states alone.
+
+I tested it on scenario 4 built with the marks compiled out. The capture has no kevlens events at all. The contract
+fails 201 of 236 jobs, all by priority inversion, naming the thread responsible. It cannot see everything, and the
+report says what it cannot see: an unmarked thread cannot reveal a late timer, because the kernel only knows when the
+thread woke, not when it meant to.
+
+## A mutex the kernel does not narrate
+
+Scenario 9 uses the other POSIX mutex protocol, `PTHREAD_PRIO_PROTECT`, a priority *ceiling*: whoever holds the mutex
+runs at the ceiling priority whether or not anyone is waiting. `high` runs on the other CPU.
+
+| | misses of 250 |
+|---|---|
+| with a ceiling of 30 | 0 |
+| no protocol | 248, all by priority inversion |
+
+The surprise was in the trace. **The kernel does not log a ceiling boost as an event.** None of `low`'s 250 locks was
+followed by a state record of `low` within 10 µs. The next record, which does carry priority 30, comes 43 µs later at
+the earliest and 865 µs at the median. For that stretch kevlens sees the holder at its old priority.
+
+I could have special-cased it to look clean. What I did instead was make the analyser count an inversion only while the
+holder is *ready*, since those records carry the right priority, document the gap as a finding, and move on. If a
+trace hides something, the tool says it cannot see it.
+
+## The fix that did not always fix
+
+This is the finding I least wanted to write.
+
+On 15 December I re-ran scenario 4 live on the VM to produce numbers for a tutorial. Without inheritance, 171, 111, 109
+and 164 of 250 executions missed their deadline, all by priority inversion. With `PTHREAD_PRIO_INHERIT`, I expected zero,
+because the checked-in capture shows zero.
+
+Seven live runs with inheritance missed **1, 1, 4, 1, 1, 1 and 4** of 250. The inversion check read 0.0 µs in every one,
+so they were not inversions. The report called the cause "blocked in state MUTEX". That makes sense: inheritance bounds
+the wait to the holder's critical section, about 3 ms, and does not make it zero, and under QEMU on a shared host that
+wait is occasionally too long.
+
+Two things followed.
+
+**I fixed the claim.** The README and the scenario now say "passes on the checked-in capture; live QEMU reruns show 1 to
+4 stray misses out of 250". My Devpost story said it too, after I corrected it.
+
+**I used it as a teaching point.** A contract can say what a system tolerates: `allowed_misses: 5`. With that contract,
+all six repeat inheritance runs passed and all three repeat no-protocol runs still failed. I wrote down in the tutorial
+that the 5 was chosen *after* looking at the runs, so it shows the contract can separate the cases, not that 5 is right
+for anyone's system.
+
+The same thing happened to scenario 9. I had set its deadline at 5 ms. Repeat runs *with* the ceiling missed between 0 and
+11 of 250 at that limit, and none at 7 ms. A deadline that sits on the jitter of the machine is a flaky deadline, so the
+contract uses 7 ms, and the commit says why.
+
+## A tutorial that is not one lab
+
+The codelab began as one lab: find and fix a priority inversion in about 25 minutes. It was too thin, so I made it eight
+labs: inversion, the clock tick, two bugs with one symptom, inversion through message passing, a ceiling across two CPUs,
+catching a regression, checking code you cannot change, and putting it in CI. The offline half uses real captures from
+the repository; the live half runs on QNX. Every command in it was run before it went in, and the numbers are the ones
+that came out. It is at [sarveshmohite.me/codelab](https://sarveshmohite.me/codelab/).
+
+I also made the demo video, 2 minutes 40 seconds. Its terminal scenes replay output I recorded from real runs, and the
+screens of the explorer are real screenshots. The video description says so.
+
+## What I would tell myself on 9 December
+
+- **Write the "not yet observed" list first.** It kept every claim attached to a capture, and it made it obvious when
+  I had not yet earned a sentence.
+- **Refuse the lossy trace.** Dropping events silently would have made every verdict I could not defend.
+- **Put the uncomfortable result in the text.** The 1-to-4-miss finding did more for the credibility of the rest than a
+  clean zero would have.
+- **A tool that says it cannot see something is more useful than one that guesses.**
+
+## What it cannot do
+
+Everything here ran on QEMU x86_64 with two CPUs. Timing there depends on the host. The target code compiles for
+`aarch64le`, and I have not run it on ARM hardware. Two of the findings, the ceiling mutex and the thread contract, are
+checked against captures but not cross-checked against `traceprinter` event for event the way the exporter is.
+
+The code is at [github.com/CyberSarvesh/kevlens](https://github.com/CyberSarvesh/kevlens), and the eight-lab tutorial is
+at [sarveshmohite.me/codelab](https://sarveshmohite.me/codelab/). If you build real-time code on QNX and have a trace that surprises you, I would
+like to see it.
+
+---
+
+# A late run leaves no stack trace: building kevlens, part 1
+
+URL: https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/
+Published: 2026-12-15
+Tags: qnx, real-time, hackathon, python, c
+
+> Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed.
+
+Real-time code fails by being late, and a late run leaves nothing behind. No crash, no stack trace, no failing assertion.
+The unit tests say the code is correct. Nothing in an ordinary CI run says it is *on time*. Teams that build robot
+arms, vehicle controllers or medical devices tend to find out in the field, and then spend days guessing which thread
+held things up.
+
+QNX 8.0 has the evidence for that. Its instrumented kernel logs every thread state change, every mutex wait and every
+message. Nobody had to guess; the answer is in the trace. Reading it is the hard part.
+
+That is the idea behind **kevlens**, my entry for the QNX Global Hackathon in the developer tooling category. You write
+deadlines in a short YAML file. kevlens captures the kernel trace, checks every run of your thread against the file,
+exits 0 or 1 so CI can fail the build, and when a deadline is missed it says *why*. This is the first of two posts about
+how it got built. This one covers the first three days, 9 to 11 December. The [second](../kevlens-what-i-got-wrong-and-wrote-down/)
+covers what I got wrong after that.
+
+Everything is on [GitHub](https://github.com/CyberSarvesh/kevlens) under MIT.
+
+## The rule I set on day one
+
+The hackathon brief asked for QNX-specific work. I decided early that every claim I made about QNX would come from a
+real capture, and that anything I had not yet seen would be marked **NOT YET OBSERVED** in a findings file until I had.
+That file, `docs/TRACE_FINDINGS.md`, ended up being the most useful thing in the repository. When I was tempted to write
+"the kernel logs X", I had to point at the capture where it does.
+
+It also gave me a second rule for free: no fake numbers. Every figure in the README, the video and the Devpost page
+had to be one I could regenerate.
+
+## Day one: getting QNX to boot at all
+
+My machine runs Windows 11. I put QNX Software Development Platform 8.0 (Build 141) inside WSL2 Ubuntu, not on
+Windows, so the build scripts would be the same ones a Linux user runs. KVM was available inside WSL2, so QEMU could
+run the target accelerated, with two CPUs and 1 GB of memory, from an image made with `mkqnximage`.
+
+`mkqnximage --run` wants a network bridge and `sudo`. I wrote a small launcher that uses QEMU's user-mode networking
+instead, so the VM boots without root and I can reach it with `ssh -p 2222`. About 25 seconds from nothing to a login.
+
+Then the first real trace, on the target, as root:
+
+```sh
+tracelogger -w -s 3 -f /data/first.kev
+```
+
+Three seconds of an *idle* system came to 2,048,819 bytes. Opened with QNX's own `traceprinter`, that is about 141,000
+lines. A few things in it shaped everything after:
+
+- Timestamps are CPU cycle counts. On my machine that was 3,144,767,092 cycles a second, so a tick of the counter is
+  about 0.3 ns.
+- Every thread state event carries the thread's **current priority**. That turned out to matter a great deal later.
+- Message passing is visible as events too: a client sends, a server receives the same `rcvid`, and a reply goes back.
+  From those, you can follow a client into a server and see who it is waiting for.
+- A mutex lock only enters the kernel when it is contended. Uncontended locks leave no trace. That is fine for finding
+  waits, but it means you can never count every lock.
+
+I renamed the project that day, too. The working title was "Deadline". It clashed with an existing package on PyPI, and
+so did the other names I tried. `kevlens` comes from the `.kev` trace file extension, was free, and describes a tool *for*
+QNX without putting QNX's name on the product.
+
+## Trusting the exporter before trusting anything else
+
+QNX ships a library, `libtraceparser`, that reads `.kev` files. kevlens needed the events as something easy to analyse, so
+I wrote `kevlens-export`, a small C program that runs on the target and turns a capture into JSON lines.
+
+An exporter that is slightly wrong makes every later result slightly wrong, and I would not know. So the first thing I
+built next to it was a checker that compares the export with `traceprinter`, QNX's own tool, event by event.
+
+On the first instrumented run, a 500 Hz loop at priority 20, the export held 64,376 events and took half a second. Every
+thread-state count, message count, kernel call, process event and user event matched `traceprinter`, and all 13,833
+`THRUNNING` timestamps were identical. I only trusted the analyser after that.
+
+## Where the analysis went wrong first
+
+The first analyser guessed when each run *should* have started. If a loop wakes every 2 ms, assume a grid at 2 ms
+spacing, anchor it at the least-delayed runs, and measure lateness against it.
+
+The trace of the healthy loop showed why that fails. The loop uses an absolute-time sleep, but start-to-start spacing
+ranged from 460 µs to 3,563 µs (mean 1,999.9 µs). One late wake-up is followed by an early-looking next one. If I
+measured spacing, a single late wake-up counted twice. And with a guessed grid, two runs of the same program gave
+different verdicts depending on where the anchor landed.
+
+The fix is not smarter inference. The program knows when it meant to start, so it should say so. kevlens ships a small
+header, `kevlens.h`, with three calls, written into the same kernel trace:
+
+```c
+kevlens_release(id);   // "I was meant to start now" (records the lateness)
+kevlens_begin(id);     // execution starts
+kevlens_end(id);       // execution ends
+```
+
+Now every execution has an exact release, a start and an end. The grid is still there as a fallback for traces without
+marks, and every report says which source it used. I logged this as a decision, with the line "revisit if the calls prove
+too expensive on real hardware", because I did not yet know what they cost.
+
+## What the calls cost
+
+I had a hint. In the first capture, the program's own stopwatch read about 10 µs longer per run than the trace did, and
+the program was making two trace calls per run. That suggested around 5 µs a call, which is far too much to wave away.
+So I wrote a benchmark and ran it three times.
+
+| | compiled out | not tracing | tracing |
+|---|---|---|---|
+| begin and end pair, in a tight loop | 0 ns | 7 to 8 ns | 525 to 654 ns |
+| release mark, tight loop | 0 ns | 20 to 27 ns | 326 to 381 ns |
+| begin and end pair, right after a sleep | 10 ns | 331 to 371 ns | 11.1 to 33.5 µs |
+
+The tight-loop number is the flattering one, and a real loop does not run like that. A periodic loop makes its calls
+straight after waking up, and that is the cold case: tens of microseconds on this virtual machine. I wrote the cold
+number into the findings, and I wrote down what I did *not* know: why a cold call costs so much more than a warm one,
+and what any of this costs on real hardware, which I did not have.
+
+That is a worse headline than "about 500 nanoseconds". I used the true one.
+
+## Saying who held the thread up
+
+By the evening of 10 December, kevlens could read a trace, apply a contract, and explain a miss from the kernel's
+thread states: late timer wake-up, long execution, waiting for a CPU. Then I built the case I had really started the
+project for.
+
+Scenario 4 is the textbook priority inversion. Three threads share one CPU and one mutex.
+
+| Thread | Priority | Does |
+|---|---|---|
+| `low` | 10 | locks the mutex, about 3 ms of work, unlocks |
+| `high` | 30 | needs the mutex briefly; must finish within 7 ms of its release |
+| `med` | 20 | about 5 ms of work, never touches the mutex |
+
+If `low` holds the mutex when `high` asks for it, `high` waits. That is normal. But `med` outranks `low`, so `med` runs
+and `low` cannot finish and unlock. `high` is now waiting on a thread lower than itself. QNX can prevent this with
+`PTHREAD_PRIO_INHERIT`: while `high` waits, the kernel raises `low` to priority 30. The program takes `-m none` for the
+bug and `-m inherit` for the fix.
+
+The harder question is what the analyser should call an inversion. My first thought was to flag any wait on a
+lower-priority holder. That would flag every wait with inheritance *working*, which is the opposite of useful. The
+decision I wrote down instead was: a wait is a priority inversion only if, during the wait, the holder is **ready but
+not running** and threads with a priority *below the waiter's* run in its place. The inverted time is exactly what those
+threads ran. A holder that is itself running is not an inversion, and neither is preemption by something above the
+waiter; both are bounded by real work and are reported as plain blocking.
+
+The owner of the mutex comes from the trace too: the lock call carries an encoded owner word, and I decoded it
+empirically against a capture rather than assuming a layout. When the decoding is not unambiguous, the holder is left
+unknown, not guessed.
+
+Here is what that gives for one missed deadline, the way kevlens draws it. `high` is blocked on the mutex for 18.2 ms,
+`low` is ready but never gets the CPU, and `med` and a disk driver thread fill the gap.
+
+![kevlens shows one missed deadline: high blocked on the mutex while low is ready but not running, and med and a disk driver thread run in its place](https://blog.sarveshmohite.me/media/kevlens/ui-inversion.png)
+
+And in text, from a real capture of 250 executions without inheritance:
+
+```text
+✗ deadline 7000 µs: 19.03 ms (limit 7000.0 µs)  216 miss(es), 0 allowed
+    216 miss(es): 216 by priority inversion.
+    ... blocked 18233 µs in MUTEX. Main cause: priority inversion. It waited
+    18233 µs for mutex 0x13c56c2050 (protocol none) held by prio_inversion low
+    (prio 10) ... PRIORITY INVERSION: prio_inversion med (prio 20) ran 11512 µs,
+    devb-eide eide_driver_thread (prio 21) ran 3794 µs while a prio 30 thread waited.
+```
+
+The QNX disk driver in that sentence is something I did not plan. It ran at priority 21, above `low`, and it took 3.8 ms
+that I would never have blamed it for. I only know because the trace did.
+
+## The clock tick, and noise
+
+Two more findings changed the design.
+
+**Timers wake threads on the clock tick.** A QNX timer expires on the 1 ms tick by default. So "started late" can mean
+two different things: the thread waited for the next tick, or it waited for a CPU *after* the tick. These have different
+fixes, and a report that mixes them misleads. kevlens now splits start latency at the tick that woke the thread, into
+"to clock tick" and "after tick". On the later timer scenario, the median start latency of 788.5 µs was 676.0 µs of
+waiting for the tick and only 108.5 µs of everything else.
+
+**A regression has to beat three kinds of noise.** I added `kevlens diff`, which compares two runs and fails when the
+code got worse, even if the deadline is still met. The trap is that two captures of the *same* build differ: where the
+releases fall inside the tick, spread within a run, and drift between runs on a shared machine. So a change only counts
+if it is more than 10%, more than 50 µs, and more than twice the measured noise, with a control run of the base build to
+measure drift.
+
+![kevlens diff on a slower build: execution time up 54%, flagged as a regression, while the apparent start latency change is inside the noise](https://blog.sarveshmohite.me/media/kevlens/ui-compare.png)
+
+In that comparison the slower build's median execution time rose by 190 µs, flagged. Its start latency *fell* by 210 µs,
+which is ±400 µs of noise, so kevlens does not call it either way. A tool that blamed me for that would have been
+useless within a week.
+
+By the end of 10 December there were seven scenarios, `kevlens run` capturing over SSH,
+`kevlens diff`, HTML, JUnit and Perfetto reports, and a browser explorer (`kevlens ui`), all running in CI against real
+captures checked into the repository.
+
+## What this stretch taught me
+
+- **Measure the clock before you trust the clock.** The first release-time design was wrong in a way I could only see
+  in a trace.
+- **State what you did not measure.** The overhead table has an honest line for the cold case, and an open question
+  beside it.
+- **Do not call something an inversion because the priorities look wrong.** Look at who actually ran.
+
+The [next post](../kevlens-what-i-got-wrong-and-wrote-down/) is about the days after this, when things started to get
+less tidy: events the kernel dropped, a model that wrote a patch, a mutex that behaves differently from what I assumed,
+and a fix that did not quite fix.
+
+---
+
 # The night before the deadline, I made the graph show its work
 
 URL: https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/

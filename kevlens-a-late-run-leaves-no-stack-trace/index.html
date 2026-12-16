@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en" class="no-js" data-theme="dark" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A late run leaves no stack trace: building kevlens, part 1 · Sarvesh Mohite</title><meta name="description" content="Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed."><link rel="canonical" href="https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Sarvesh's blog" href="/rss.xml"><link rel="sitemap" href="/sitemap-index.xml"><meta name="theme-color" content="#07090c"><meta property="og:type" content="article"><meta property="og:title" content="A late run leaves no stack trace: building kevlens, part 1 · Sarvesh Mohite"><meta property="og:description" content="Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed."><meta property="og:url" content="https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/"><meta property="og:site_name" content="Sarvesh Mohite"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="A late run leaves no stack trace: building kevlens, part 1 · Sarvesh Mohite"><meta name="twitter:description" content="Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed."><meta name="author" content="Sarvesh Mohite"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://sarveshmohite.me/#website","url":"https://sarveshmohite.me/","name":"Sarvesh Mohite","alternateName":["CyberSarvesh","sarveshmohite.me"],"publisher":{"@id":"https://sarveshmohite.me/#person"}},{"@type":"Person","@id":"https://sarveshmohite.me/#person","name":"Sarvesh Mohite","alternateName":"CyberSarvesh","url":"https://sarveshmohite.me/","jobTitle":"Software Engineer","address":{"@type":"PostalAddress","addressLocality":"Mumbai","addressCountry":"IN"},"sameAs":["https://www.linkedin.com/in/sarvesh-mohite-0a6344251/","https://github.com/CyberSarvesh","https://leetcode.com/u/darth_sarvesh/","https://www.hackerrank.com/sarveshmohite201"],"worksFor":[{"@type":"Organization","name":"Neurohue Therapeutics"}],"alumniOf":[{"@type":"CollegeOrUniversity","name":"Sardar Patel Institute of Technology (SPIT)"}]},{"@type":"BlogPosting","@id":"https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/#post","headline":"A late run leaves no stack trace: building kevlens, part 1","description":"Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed.","url":"https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/","mainEntityOfPage":"https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/","datePublished":"2026-12-15T00:00:00.000Z","dateModified":"2026-12-15T00:00:00.000Z","keywords":"qnx, real-time, hackathon, python, c","author":{"@id":"https://sarveshmohite.me/#person"},"publisher":{"@id":"https://sarveshmohite.me/#person"},"isPartOf":{"@id":"https://sarveshmohite.me/#website"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sarveshmohite.me/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://blog.sarveshmohite.me/"},{"@type":"ListItem","position":3,"name":"A late run leaves no stack trace: building kevlens, part 1","item":"https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/"}]}]}</script><meta name="generator" content="Astro v7.4.12"><script>
+      (() => {
+        const apply = () => {
+          let t = null;
+          try { t = localStorage.getItem('theme'); } catch {}
+          if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          document.documentElement.dataset.theme = t;
+          document.documentElement.classList.remove('no-js');
+          // Skip the boot intro (and start hero animations at once) after the first visit.
+          let booted = false;
+          try { booted = sessionStorage.getItem('booted') === '1'; } catch {}
+          // Automated browsers (AI agents, crawlers, screenshot tools) get the same page
+          // without the boot intro or scroll-reveal, so nothing is hidden from them.
+          const bot = navigator.webdriver ||
+            /bot|crawl|spider|slurp|headless|lighthouse|GPTBot|ChatGPT|Claude|Anthropic|Perplexity|Google-Extended|CCBot|Bytespider|Applebot/i.test(navigator.userAgent);
+          if (bot) {
+            booted = true;
+            document.documentElement.classList.add('static');
+          }
+          if (booted || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('booted');
+          }
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.cRmvXsZP.js"></script><link rel="stylesheet" href="/_astro/Base.btdXfnBs.css"><link rel="stylesheet" href="/_astro/_..CHtkLoya.css"><script type="module" src="/_astro/page.CFYkGvk_.js"></script><style>[data-astro-transition-scope="astro-sj7yunko-1"] { view-transition-name: post-kevlens-a-late-run-leaves-no-stack-trace; }@layer astro { ::view-transition-old(post-kevlens-a-late-run-leaves-no-stack-trace) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-kevlens-a-late-run-leaves-no-stack-trace) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-kevlens-a-late-run-leaves-no-stack-trace) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-kevlens-a-late-run-leaves-no-stack-trace) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>Skip to content</a><div class="cursor-glow" aria-hidden="true" data-astro-cid-hkbrpulz></div><header data-astro-transition-persist="nav" class="nav" data-astro-cid-wpvy4v7s><div class="wrap bar" data-astro-cid-wpvy4v7s><a class="logo" href="https://sarveshmohite.me/" aria-label="Sarvesh Mohite, home" data-astro-cid-wpvy4v7s><span class="u" data-astro-cid-wpvy4v7s>sarvesh</span><span class="at" data-astro-cid-wpvy4v7s>@</span><span class="h" data-astro-cid-wpvy4v7s>mohite</span><span class="c" data-astro-cid-wpvy4v7s>:~/blog$</span><span class="caret" aria-hidden="true" data-astro-cid-wpvy4v7s></span></a><nav aria-label="Primary" data-astro-cid-wpvy4v7s><ul data-astro-cid-wpvy4v7s><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/about/" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>about</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/projects/" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>projects</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#stack" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>stack</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#shell" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>shell</a></li><li data-astro-cid-wpvy4v7s><a href="/" class="active" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>blog</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#contact" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>contact</a></li></ul></nav><div class="tools" data-astro-cid-wpvy4v7s><button class="icon-btn kbar" type="button" data-open-palette aria-label="Open command palette" data-astro-cid-wpvy4v7s><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" data-astro-cid-wpvy4v7s><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 17l6-6-6-6M12 19h8" data-astro-cid-wpvy4v7s></path></svg><kbd data-astro-cid-wpvy4v7s>Ctrl K</kbd></button><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light and dark theme" data-astro-cid-wpvy4v7s><svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" data-astro-cid-wpvy4v7s><circle cx="12" cy="12" r="4" fill="currentColor" data-astro-cid-wpvy4v7s></circle><g stroke="currentColor" stroke-width="2" stroke-linecap="round" data-astro-cid-wpvy4v7s><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" data-astro-cid-wpvy4v7s></path></g></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" data-astro-cid-wpvy4v7s><path fill="currentColor" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" data-astro-cid-wpvy4v7s></path></svg></button></div></div></header><script type="module">function e(){let e=document.documentElement,t=e.dataset.theme===`light`?`dark`:`light`,n=()=>{e.dataset.theme=t;try{localStorage.setItem(`theme`,t)}catch{}},r=document;r.startViewTransition&&!matchMedia(`(prefers-reduced-motion: reduce)`).matches?r.startViewTransition(n):n()}if(window.__toggleTheme=e,!window.__navInit){window.__navInit=!0,document.addEventListener(`click`,t=>{t.target.closest(`[data-theme-toggle]`)&&e()});let t=0;window.addEventListener(`scroll`,()=>{let e=window.scrollY,n=document.querySelector(`.nav`);n?.classList.toggle(`scrolled`,e>8),n?.classList.toggle(`hide`,e>400&&e>t),t=e},{passive:!0})}</script><main id="main" data-astro-cid-hkbrpulz><div class="progress" aria-hidden="true" data-astro-cid-3vzhc3g7></div><article class="wrap post" data-astro-cid-3vzhc3g7><header class="head" data-astro-cid-3vzhc3g7><a class="back mono" href="/" data-astro-cid-3vzhc3g7>← cd ..</a><div class="meta mono" data-astro-cid-3vzhc3g7><time datetime="2026-12-15T00:00:00.000Z" data-astro-cid-3vzhc3g7>15 Dec 2026</time><span data-astro-cid-3vzhc3g7>·</span><span data-astro-cid-3vzhc3g7>10 min read</span></div><h1 data-astro-transition-scope="astro-sj7yunko-1" data-astro-cid-3vzhc3g7>A late run leaves no stack trace: building kevlens, part 1</h1><p class="desc" data-astro-cid-3vzhc3g7>Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed.</p><ul class="tags mono" data-astro-cid-3vzhc3g7><li data-astro-cid-3vzhc3g7><a href="/tags/qnx/" data-astro-cid-3vzhc3g7>#qnx</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/real-time/" data-astro-cid-3vzhc3g7>#real-time</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/hackathon/" data-astro-cid-3vzhc3g7>#hackathon</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/python/" data-astro-cid-3vzhc3g7>#python</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/c/" data-astro-cid-3vzhc3g7>#c</a></li></ul></header><div class="layout" data-astro-cid-3vzhc3g7><aside class="toc mono" aria-label="On this page" data-astro-cid-3vzhc3g7><p data-astro-cid-3vzhc3g7>on this page</p><ol data-astro-cid-3vzhc3g7><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-rule-i-set-on-day-one" data-toc="the-rule-i-set-on-day-one" data-astro-cid-3vzhc3g7>The rule I set on day one</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#day-one-getting-qnx-to-boot-at-all" data-toc="day-one-getting-qnx-to-boot-at-all" data-astro-cid-3vzhc3g7>Day one: getting QNX to boot at all</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#trusting-the-exporter-before-trusting-anything-else" data-toc="trusting-the-exporter-before-trusting-anything-else" data-astro-cid-3vzhc3g7>Trusting the exporter before trusting anything else</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#where-the-analysis-went-wrong-first" data-toc="where-the-analysis-went-wrong-first" data-astro-cid-3vzhc3g7>Where the analysis went wrong first</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#what-the-calls-cost" data-toc="what-the-calls-cost" data-astro-cid-3vzhc3g7>What the calls cost</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#saying-who-held-the-thread-up" data-toc="saying-who-held-the-thread-up" data-astro-cid-3vzhc3g7>Saying who held the thread up</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-clock-tick-and-noise" data-toc="the-clock-tick-and-noise" data-astro-cid-3vzhc3g7>The clock tick, and noise</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#what-this-stretch-taught-me" data-toc="what-this-stretch-taught-me" data-astro-cid-3vzhc3g7>What this stretch taught me</a></li></ol></aside><div class="prose" data-astro-cid-3vzhc3g7><p>Real-time code fails by being late, and a late run leaves nothing behind. No crash, no stack trace, no failing assertion.
+The unit tests say the code is correct. Nothing in an ordinary CI run says it is <em>on time</em>. Teams that build robot
+arms, vehicle controllers or medical devices tend to find out in the field, and then spend days guessing which thread
+held things up.</p>
+<p>QNX 8.0 has the evidence for that. Its instrumented kernel logs every thread state change, every mutex wait and every
+message. Nobody had to guess; the answer is in the trace. Reading it is the hard part.</p>
+<p>That is the idea behind <strong>kevlens</strong>, my entry for the QNX Global Hackathon in the developer tooling category. You write
+deadlines in a short YAML file. kevlens captures the kernel trace, checks every run of your thread against the file,
+exits 0 or 1 so CI can fail the build, and when a deadline is missed it says <em>why</em>. This is the first of two posts about
+how it got built. This one covers the first three days, 9 to 11 December. The <a href="../kevlens-what-i-got-wrong-and-wrote-down/">second</a>
+covers what I got wrong after that.</p>
+<p>Everything is on <a href="https://github.com/CyberSarvesh/kevlens">GitHub</a> under MIT.</p>
+<h2 id="the-rule-i-set-on-day-one">The rule I set on day one</h2>
+<p>The hackathon brief asked for QNX-specific work. I decided early that every claim I made about QNX would come from a
+real capture, and that anything I had not yet seen would be marked <strong>NOT YET OBSERVED</strong> in a findings file until I had.
+That file, <code>docs/TRACE_FINDINGS.md</code>, ended up being the most useful thing in the repository. When I was tempted to write
+“the kernel logs X”, I had to point at the capture where it does.</p>
+<p>It also gave me a second rule for free: no fake numbers. Every figure in the README, the video and the Devpost page
+had to be one I could regenerate.</p>
+<h2 id="day-one-getting-qnx-to-boot-at-all">Day one: getting QNX to boot at all</h2>
+<p>My machine runs Windows 11. I put QNX Software Development Platform 8.0 (Build 141) inside WSL2 Ubuntu, not on
+Windows, so the build scripts would be the same ones a Linux user runs. KVM was available inside WSL2, so QEMU could
+run the target accelerated, with two CPUs and 1 GB of memory, from an image made with <code>mkqnximage</code>.</p>
+<p><code>mkqnximage --run</code> wants a network bridge and <code>sudo</code>. I wrote a small launcher that uses QEMU’s user-mode networking
+instead, so the VM boots without root and I can reach it with <code>ssh -p 2222</code>. About 25 seconds from nothing to a login.</p>
+<p>Then the first real trace, on the target, as root:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="sh"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#F69D50">tracelogger</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF"> -w</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF"> -s</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF"> 3</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF"> -f</span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF"> /data/first.kev</span></span></code></pre>
+<p>Three seconds of an <em>idle</em> system came to 2,048,819 bytes. Opened with QNX’s own <code>traceprinter</code>, that is about 141,000
+lines. A few things in it shaped everything after:</p>
+<ul>
+<li>Timestamps are CPU cycle counts. On my machine that was 3,144,767,092 cycles a second, so a tick of the counter is
+about 0.3 ns.</li>
+<li>Every thread state event carries the thread’s <strong>current priority</strong>. That turned out to matter a great deal later.</li>
+<li>Message passing is visible as events too: a client sends, a server receives the same <code>rcvid</code>, and a reply goes back.
+From those, you can follow a client into a server and see who it is waiting for.</li>
+<li>A mutex lock only enters the kernel when it is contended. Uncontended locks leave no trace. That is fine for finding
+waits, but it means you can never count every lock.</li>
+</ul>
+<p>I renamed the project that day, too. The working title was “Deadline”. It clashed with an existing package on PyPI, and
+so did the other names I tried. <code>kevlens</code> comes from the <code>.kev</code> trace file extension, was free, and describes a tool <em>for</em>
+QNX without putting QNX’s name on the product.</p>
+<h2 id="trusting-the-exporter-before-trusting-anything-else">Trusting the exporter before trusting anything else</h2>
+<p>QNX ships a library, <code>libtraceparser</code>, that reads <code>.kev</code> files. kevlens needed the events as something easy to analyse, so
+I wrote <code>kevlens-export</code>, a small C program that runs on the target and turns a capture into JSON lines.</p>
+<p>An exporter that is slightly wrong makes every later result slightly wrong, and I would not know. So the first thing I
+built next to it was a checker that compares the export with <code>traceprinter</code>, QNX’s own tool, event by event.</p>
+<p>On the first instrumented run, a 500 Hz loop at priority 20, the export held 64,376 events and took half a second. Every
+thread-state count, message count, kernel call, process event and user event matched <code>traceprinter</code>, and all 13,833
+<code>THRUNNING</code> timestamps were identical. I only trusted the analyser after that.</p>
+<h2 id="where-the-analysis-went-wrong-first">Where the analysis went wrong first</h2>
+<p>The first analyser guessed when each run <em>should</em> have started. If a loop wakes every 2 ms, assume a grid at 2 ms
+spacing, anchor it at the least-delayed runs, and measure lateness against it.</p>
+<p>The trace of the healthy loop showed why that fails. The loop uses an absolute-time sleep, but start-to-start spacing
+ranged from 460 µs to 3,563 µs (mean 1,999.9 µs). One late wake-up is followed by an early-looking next one. If I
+measured spacing, a single late wake-up counted twice. And with a guessed grid, two runs of the same program gave
+different verdicts depending on where the anchor landed.</p>
+<p>The fix is not smarter inference. The program knows when it meant to start, so it should say so. kevlens ships a small
+header, <code>kevlens.h</code>, with three calls, written into the same kernel trace:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="c"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#DCBDFB">kevlens_release</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">(id);</span><span style="--shiki-light:#6A737D;--shiki-dark:#768390">   // "I was meant to start now" (records the lateness)</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#DCBDFB">kevlens_begin</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">(id);</span><span style="--shiki-light:#6A737D;--shiki-dark:#768390">     // execution starts</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#DCBDFB">kevlens_end</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">(id);</span><span style="--shiki-light:#6A737D;--shiki-dark:#768390">       // execution ends</span></span></code></pre>
+<p>Now every execution has an exact release, a start and an end. The grid is still there as a fallback for traces without
+marks, and every report says which source it used. I logged this as a decision, with the line “revisit if the calls prove
+too expensive on real hardware”, because I did not yet know what they cost.</p>
+<h2 id="what-the-calls-cost">What the calls cost</h2>
+<p>I had a hint. In the first capture, the program’s own stopwatch read about 10 µs longer per run than the trace did, and
+the program was making two trace calls per run. That suggested around 5 µs a call, which is far too much to wave away.
+So I wrote a benchmark and ran it three times.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>compiled out</th>
+<th>not tracing</th>
+<th>tracing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>begin and end pair, in a tight loop</td>
+<td>0 ns</td>
+<td>7 to 8 ns</td>
+<td>525 to 654 ns</td>
+</tr>
+<tr>
+<td>release mark, tight loop</td>
+<td>0 ns</td>
+<td>20 to 27 ns</td>
+<td>326 to 381 ns</td>
+</tr>
+<tr>
+<td>begin and end pair, right after a sleep</td>
+<td>10 ns</td>
+<td>331 to 371 ns</td>
+<td>11.1 to 33.5 µs</td>
+</tr>
+</tbody>
+</table>
+<p>The tight-loop number is the flattering one, and a real loop does not run like that. A periodic loop makes its calls
+straight after waking up, and that is the cold case: tens of microseconds on this virtual machine. I wrote the cold
+number into the findings, and I wrote down what I did <em>not</em> know: why a cold call costs so much more than a warm one,
+and what any of this costs on real hardware, which I did not have.</p>
+<p>That is a worse headline than “about 500 nanoseconds”. I used the true one.</p>
+<h2 id="saying-who-held-the-thread-up">Saying who held the thread up</h2>
+<p>By the evening of 10 December, kevlens could read a trace, apply a contract, and explain a miss from the kernel’s
+thread states: late timer wake-up, long execution, waiting for a CPU. Then I built the case I had really started the
+project for.</p>
+<p>Scenario 4 is the textbook priority inversion. Three threads share one CPU and one mutex.</p>
+<table>
+<thead>
+<tr>
+<th>Thread</th>
+<th>Priority</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>low</code></td>
+<td>10</td>
+<td>locks the mutex, about 3 ms of work, unlocks</td>
+</tr>
+<tr>
+<td><code>high</code></td>
+<td>30</td>
+<td>needs the mutex briefly; must finish within 7 ms of its release</td>
+</tr>
+<tr>
+<td><code>med</code></td>
+<td>20</td>
+<td>about 5 ms of work, never touches the mutex</td>
+</tr>
+</tbody>
+</table>
+<p>If <code>low</code> holds the mutex when <code>high</code> asks for it, <code>high</code> waits. That is normal. But <code>med</code> outranks <code>low</code>, so <code>med</code> runs
+and <code>low</code> cannot finish and unlock. <code>high</code> is now waiting on a thread lower than itself. QNX can prevent this with
+<code>PTHREAD_PRIO_INHERIT</code>: while <code>high</code> waits, the kernel raises <code>low</code> to priority 30. The program takes <code>-m none</code> for the
+bug and <code>-m inherit</code> for the fix.</p>
+<p>The harder question is what the analyser should call an inversion. My first thought was to flag any wait on a
+lower-priority holder. That would flag every wait with inheritance <em>working</em>, which is the opposite of useful. The
+decision I wrote down instead was: a wait is a priority inversion only if, during the wait, the holder is <strong>ready but
+not running</strong> and threads with a priority <em>below the waiter’s</em> run in its place. The inverted time is exactly what those
+threads ran. A holder that is itself running is not an inversion, and neither is preemption by something above the
+waiter; both are bounded by real work and are reported as plain blocking.</p>
+<p>The owner of the mutex comes from the trace too: the lock call carries an encoded owner word, and I decoded it
+empirically against a capture rather than assuming a layout. When the decoding is not unambiguous, the holder is left
+unknown, not guessed.</p>
+<p>Here is what that gives for one missed deadline, the way kevlens draws it. <code>high</code> is blocked on the mutex for 18.2 ms,
+<code>low</code> is ready but never gets the CPU, and <code>med</code> and a disk driver thread fill the gap.</p>
+<p><img src="/media/kevlens/ui-inversion.png" alt="kevlens shows one missed deadline: high blocked on the mutex while low is ready but not running, and med and a disk driver thread run in its place"></p>
+<p>And in text, from a real capture of 250 executions without inheritance:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>✗ deadline 7000 µs: 19.03 ms (limit 7000.0 µs)  216 miss(es), 0 allowed</span></span>
+<span class="line"><span>    216 miss(es): 216 by priority inversion.</span></span>
+<span class="line"><span>    ... blocked 18233 µs in MUTEX. Main cause: priority inversion. It waited</span></span>
+<span class="line"><span>    18233 µs for mutex 0x13c56c2050 (protocol none) held by prio_inversion low</span></span>
+<span class="line"><span>    (prio 10) ... PRIORITY INVERSION: prio_inversion med (prio 20) ran 11512 µs,</span></span>
+<span class="line"><span>    devb-eide eide_driver_thread (prio 21) ran 3794 µs while a prio 30 thread waited.</span></span></code></pre>
+<p>The QNX disk driver in that sentence is something I did not plan. It ran at priority 21, above <code>low</code>, and it took 3.8 ms
+that I would never have blamed it for. I only know because the trace did.</p>
+<h2 id="the-clock-tick-and-noise">The clock tick, and noise</h2>
+<p>Two more findings changed the design.</p>
+<p><strong>Timers wake threads on the clock tick.</strong> A QNX timer expires on the 1 ms tick by default. So “started late” can mean
+two different things: the thread waited for the next tick, or it waited for a CPU <em>after</em> the tick. These have different
+fixes, and a report that mixes them misleads. kevlens now splits start latency at the tick that woke the thread, into
+“to clock tick” and “after tick”. On the later timer scenario, the median start latency of 788.5 µs was 676.0 µs of
+waiting for the tick and only 108.5 µs of everything else.</p>
+<p><strong>A regression has to beat three kinds of noise.</strong> I added <code>kevlens diff</code>, which compares two runs and fails when the
+code got worse, even if the deadline is still met. The trap is that two captures of the <em>same</em> build differ: where the
+releases fall inside the tick, spread within a run, and drift between runs on a shared machine. So a change only counts
+if it is more than 10%, more than 50 µs, and more than twice the measured noise, with a control run of the base build to
+measure drift.</p>
+<p><img src="/media/kevlens/ui-compare.png" alt="kevlens diff on a slower build: execution time up 54%, flagged as a regression, while the apparent start latency change is inside the noise"></p>
+<p>In that comparison the slower build’s median execution time rose by 190 µs, flagged. Its start latency <em>fell</em> by 210 µs,
+which is ±400 µs of noise, so kevlens does not call it either way. A tool that blamed me for that would have been
+useless within a week.</p>
+<p>By the end of 10 December there were seven scenarios, <code>kevlens run</code> capturing over SSH,
+<code>kevlens diff</code>, HTML, JUnit and Perfetto reports, and a browser explorer (<code>kevlens ui</code>), all running in CI against real
+captures checked into the repository.</p>
+<h2 id="what-this-stretch-taught-me">What this stretch taught me</h2>
+<ul>
+<li><strong>Measure the clock before you trust the clock.</strong> The first release-time design was wrong in a way I could only see
+in a trace.</li>
+<li><strong>State what you did not measure.</strong> The overhead table has an honest line for the cold case, and an open question
+beside it.</li>
+<li><strong>Do not call something an inversion because the priorities look wrong.</strong> Look at who actually ran.</li>
+</ul>
+<p>The <a href="../kevlens-what-i-got-wrong-and-wrote-down/">next post</a> is about the days after this, when things started to get
+less tidy: events the kernel dropped, a model that wrote a patch, a mutex that behaves differently from what I assumed,
+and a fix that did not quite fix.</p>
+</div></div><footer class="end" data-astro-cid-3vzhc3g7><p class="sig mono" data-astro-cid-3vzhc3g7><span class="accent" data-astro-cid-3vzhc3g7>EOF</span> · written by Sarvesh Mohite. Spotted a bug? <a href="mailto:sarveshmohite2005@gmail.com?subject=Re%3A%20A%20late%20run%20leaves%20no%20stack%20trace%3A%20building%20kevlens%2C%20part%201" data-astro-cid-3vzhc3g7>send a patch</a>.</p><nav class="pn" aria-label="More posts" data-astro-cid-3vzhc3g7><a class="newer" href="/kevlens-what-i-got-wrong-and-wrote-down/" data-astro-cid-3vzhc3g7><span class="mono" data-astro-cid-3vzhc3g7>← newer</span>What I got wrong, and wrote down: building kevlens, part 2</a><a class="older" href="/lumen-the-night-before-the-deadline/" data-astro-cid-3vzhc3g7><span class="mono" data-astro-cid-3vzhc3g7>older →</span>The night before the deadline, I made the graph show its work</a></nav></footer></article></main><footer class="foot" data-astro-cid-jo6i4kqk><div class="wrap row" data-astro-cid-jo6i4kqk><p class="mono" data-astro-cid-jo6i4kqk><span class="accent" data-astro-cid-jo6i4kqk>●</span> all systems nominal · PID 1 · runlevel: caffeinated</p><ul class="mono" data-astro-cid-jo6i4kqk><li data-astro-cid-jo6i4kqk><a href="https://sarveshmohite.me/about/" data-astro-cid-jo6i4kqk>about</a></li><li data-astro-cid-jo6i4kqk><a href="https://github.com/CyberSarvesh" data-astro-cid-jo6i4kqk>github</a></li><li data-astro-cid-jo6i4kqk><a href="https://www.linkedin.com/in/sarvesh-mohite-0a6344251/" data-astro-cid-jo6i4kqk>linkedin</a></li><li data-astro-cid-jo6i4kqk><a href="/" data-astro-cid-jo6i4kqk>blog</a></li><li data-astro-cid-jo6i4kqk><a href="/rss.xml" data-astro-cid-jo6i4kqk>rss</a></li><li data-astro-cid-jo6i4kqk><a href="https://sarveshmohite.me/#contact" data-astro-cid-jo6i4kqk>contact</a></li></ul><p class="mono muted" data-astro-cid-jo6i4kqk>© 2026 Sarvesh Mohite. Built with Astro.</p></div></footer><dialog data-astro-transition-persist="palette" class="palette" aria-label="Command palette" data-palette data-astro-cid-n5udgzh5><div class="box" data-astro-cid-n5udgzh5><div class="search" data-astro-cid-n5udgzh5><span class="mono accent" data-astro-cid-n5udgzh5>❯</span><input type="text" placeholder="Jump to a section, post or repo…" aria-label="Search commands" autocomplete="off" spellcheck="false" data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>esc</kbd></div><ul role="listbox" data-astro-cid-n5udgzh5><li role="option" data-group="go to" data-href="https://sarveshmohite.me/" data-label="home  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Home</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#experience" data-label="experience work &amp; education go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Experience</span><span class="h" data-astro-cid-n5udgzh5>work &amp; education</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#work" data-label="work projects go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Work</span><span class="h" data-astro-cid-n5udgzh5>projects</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#stack" data-label="stack  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Stack</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#shell" data-label="shell interactive terminal go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Shell</span><span class="h" data-astro-cid-n5udgzh5>interactive terminal</span></li><li role="option" data-group="go to" data-href="/" data-label="blog  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Blog</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#contact" data-label="contact  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Contact</span></li><li role="option" data-group="posts" data-href="/kevlens-what-i-got-wrong-and-wrote-down/" data-label="what i got wrong, and wrote down: building kevlens, part 2  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>What I got wrong, and wrote down: building kevlens, part 2</span></li><li role="option" data-group="posts" data-href="/kevlens-a-late-run-leaves-no-stack-trace/" data-label="a late run leaves no stack trace: building kevlens, part 1  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>A late run leaves no stack trace: building kevlens, part 1</span></li><li role="option" data-group="posts" data-href="/lumen-the-night-before-the-deadline/" data-label="the night before the deadline, i made the graph show its work  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>The night before the deadline, I made the graph show its work</span></li><li role="option" data-group="posts" data-href="/lumen-broke-when-i-used-it/" data-label="it worked, until i used it as a learner  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>It worked, until I used it as a learner</span></li><li role="option" data-group="posts" data-href="/lumen-a-tutor-that-remembers/" data-label="explaining it again will not help if the mistake is older  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>Explaining it again will not help if the mistake is older</span></li><li role="option" data-group="posts" data-href="/munshi-after-diwali/" data-label="“after diwali, pakka.” which diwali?  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>“After Diwali, pakka.” Which Diwali?</span></li><li role="option" data-group="posts" data-href="/building-u2md/" data-label="my coding agent kept re-reading the internet  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>My coding agent kept re-reading the internet</span></li><li role="option" data-group="posts" data-href="/building-tuinime/" data-label="my terminal has movie posters now  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>My terminal has movie posters now</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/TaskForge" data-label="taskforge distributed job processing repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>TaskForge</span><span class="h" data-astro-cid-n5udgzh5>Distributed job processing</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/u2md" data-label="u2md docs site → agent-ready markdown repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>u2md</span><span class="h" data-astro-cid-n5udgzh5>Docs site → agent-ready Markdown</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/LogForge" data-label="logforge centralized logging repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>LogForge</span><span class="h" data-astro-cid-n5udgzh5>Centralized logging</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/LLM_OBSERVATORY" data-label="llm observatory look inside language models repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>LLM Observatory</span><span class="h" data-astro-cid-n5udgzh5>Look inside language models</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/lumen" data-label="lumen a tutor that remembers repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>Lumen</span><span class="h" data-astro-cid-n5udgzh5>A tutor that remembers</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/Relay" data-label="relay api management repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>Relay</span><span class="h" data-astro-cid-n5udgzh5>API management</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/NeuroVault" data-label="neurovault second brain repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>NeuroVault</span><span class="h" data-astro-cid-n5udgzh5>Second brain</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/TuiNime" data-label="tuinime anime in the terminal repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>TuiNime</span><span class="h" data-astro-cid-n5udgzh5>Anime in the terminal</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/SimpleShell" data-label="simpleshell a shell from scratch repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>SimpleShell</span><span class="h" data-astro-cid-n5udgzh5>A shell from scratch</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/ContradictionFinder" data-label="contradictionfinder rules before actions repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>ContradictionFinder</span><span class="h" data-astro-cid-n5udgzh5>Rules before actions</span></li><li role="option" data-group="actions" data-action="theme" data-label="toggle theme  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Toggle theme</span></li><li role="option" data-group="actions" data-action="email" data-label="copy email address sarveshmohite2005@gmail.com actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Copy email address</span><span class="h" data-astro-cid-n5udgzh5>sarveshmohite2005@gmail.com</span></li><li role="option" data-group="actions" data-href="https://github.com/CyberSarvesh" data-label="open github profile  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Open GitHub profile</span></li><li role="option" data-group="actions" data-href="https://www.linkedin.com/in/sarvesh-mohite-0a6344251/" data-label="open linkedin profile  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Open LinkedIn profile</span></li></ul><p class="empty mono" hidden data-astro-cid-n5udgzh5>no such command. try “blog”.</p><div class="foot mono" data-astro-cid-n5udgzh5><span data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>↑</kbd><kbd data-astro-cid-n5udgzh5>↓</kbd> move</span><span data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>↵</kbd> run</span><span class="toast" aria-live="polite" data-astro-cid-n5udgzh5></span></div></div></dialog><script type="module" src="/_astro/Palette.astro_astro_type_script_index_0_lang.BbvCKBh0.js"></script><script type="module">function e(){let e=document.querySelectorAll(`.reveal:not(.in)`);if(!(`IntersectionObserver`in window)){e.forEach(e=>e.classList.add(`in`));return}let t=new IntersectionObserver(e=>{for(let n of e)n.isIntersecting&&(n.target.classList.add(`in`),t.unobserve(n.target))},{rootMargin:`0px 0px -8% 0px`,threshold:.08});e.forEach(e=>t.observe(e))}if(document.addEventListener(`astro:page-load`,e),!window.__glow&&matchMedia(`(pointer: fine)`).matches){window.__glow=!0;let e=0,t=0,n=0;window.addEventListener(`pointermove`,r=>{e=r.clientX,t=r.clientY,n||=requestAnimationFrame(()=>{document.documentElement.style.setProperty(`--mx`,e+`px`),document.documentElement.style.setProperty(`--my`,t+`px`),n=0})},{passive:!0})}</script></body></html><script type="module">function e(){let e=document.querySelector(`.prose`);if(!e)return;let t=document.querySelector(`.progress`),n=()=>{let n=e.getBoundingClientRect(),r=n.height-innerHeight*.6,i=Math.min(1,Math.max(0,-n.top/Math.max(r,1)));t.style.transform=`scaleX(${i})`};addEventListener(`scroll`,n,{passive:!0}),document.addEventListener(`astro:before-swap`,()=>removeEventListener(`scroll`,n),{once:!0}),n(),e.querySelectorAll(`pre`).forEach(e=>{if(e.parentElement?.classList.contains(`code`))return;let t=document.createElement(`div`);t.className=`code`,e.replaceWith(t),t.appendChild(e);let n=e.dataset.language;if(n&&n!==`plaintext`){let e=document.createElement(`span`);e.className=`lang`,e.textContent=n,t.appendChild(e)}let r=document.createElement(`button`);r.type=`button`,r.className=`copy`,r.textContent=`copy`,r.onclick=async()=>{try{await navigator.clipboard.writeText(e.innerText)}catch{}r.textContent=`copied ✓`,setTimeout(()=>r.textContent=`copy`,1400)},t.appendChild(r)});let r=[...document.querySelectorAll(`[data-toc]`)];if(!r.length)return;let i=new IntersectionObserver(e=>{for(let t of e)t.isIntersecting&&r.forEach(e=>e.classList.toggle(`on`,e.dataset.toc===t.target.id))},{rootMargin:`-15% 0px -75% 0px`});e.querySelectorAll(`h2[id], h3[id]`).forEach(e=>i.observe(e))}document.addEventListener(`astro:page-load`,e);</script>
