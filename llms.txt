@@ -1,6 +1,6 @@
 # Sarvesh Mohite's blog
 
-> Field notes from the workbench by Sarvesh Mohite, a software engineer in Mumbai: queues and databases, the apps in front of them, and learning systems programming. Portfolio: https://sarveshmohite.me/
+> Blog by Sarvesh Mohite, a software engineer in Mumbai: mostly software they have built, how it broke and what they learned, plus the occasional detour. Portfolio: https://sarveshmohite.me/
 
 ## Writing
 
