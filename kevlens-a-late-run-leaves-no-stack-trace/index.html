@@ -24,7 +24,7 @@
         apply();
         document.addEventListener('astro:after-swap', apply);
       })();
-    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.cRmvXsZP.js"></script><link rel="stylesheet" href="/_astro/Base.btdXfnBs.css"><link rel="stylesheet" href="/_astro/_..CHtkLoya.css"><script type="module" src="/_astro/page.CFYkGvk_.js"></script><style>[data-astro-transition-scope="astro-sj7yunko-1"] { view-transition-name: post-kevlens-a-late-run-leaves-no-stack-trace; }@layer astro { ::view-transition-old(post-kevlens-a-late-run-leaves-no-stack-trace) { 
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.cRmvXsZP.js"></script><link rel="stylesheet" href="/_astro/Base.ITSO8LQ8.css"><link rel="stylesheet" href="/_astro/_..CRg0TRw8.css"><script type="module" src="/_astro/page.CFYkGvk_.js"></script><style>[data-astro-transition-scope="astro-sj7yunko-1"] { view-transition-name: post-kevlens-a-late-run-leaves-no-stack-trace; }@layer astro { ::view-transition-old(post-kevlens-a-late-run-leaves-no-stack-trace) { 
 	animation-duration: 180ms;
 	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
 	animation-fill-mode: both;
@@ -209,7 +209,7 @@ empirically against a capture rather than assuming a layout. When the decoding i
 unknown, not guessed.</p>
 <p>Here is what that gives for one missed deadline, the way kevlens draws it. <code>high</code> is blocked on the mutex for 18.2 ms,
 <code>low</code> is ready but never gets the CPU, and <code>med</code> and a disk driver thread fill the gap.</p>
-<p><img src="/media/kevlens/ui-inversion.png" alt="kevlens shows one missed deadline: high blocked on the mutex while low is ready but not running, and med and a disk driver thread run in its place"></p>
+<p><img src="/media/kevlens/ui-inversion.png" alt="kevlens shows one missed deadline: high blocked on the mutex while low is ready but not running, and med and a disk driver thread run in its place" width="1600" height="1826"></p>
 <p>And in text, from a real capture of 250 executions without inheritance:</p>
 <pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>✗ deadline 7000 µs: 19.03 ms (limit 7000.0 µs)  216 miss(es), 0 allowed</span></span>
 <span class="line"><span>    216 miss(es): 216 by priority inversion.</span></span>
@@ -231,7 +231,7 @@ code got worse, even if the deadline is still met. The trap is that two captures
 releases fall inside the tick, spread within a run, and drift between runs on a shared machine. So a change only counts
 if it is more than 10%, more than 50 µs, and more than twice the measured noise, with a control run of the base build to
 measure drift.</p>
-<p><img src="/media/kevlens/ui-compare.png" alt="kevlens diff on a slower build: execution time up 54%, flagged as a regression, while the apparent start latency change is inside the noise"></p>
+<p><img src="/media/kevlens/ui-compare.png" alt="kevlens diff on a slower build: execution time up 54%, flagged as a regression, while the apparent start latency change is inside the noise" width="1600" height="1714"></p>
 <p>In that comparison the slower build’s median execution time rose by 190 µs, flagged. Its start latency <em>fell</em> by 210 µs,
 which is ±400 µs of noise, so kevlens does not call it either way. A tool that blamed me for that would have been
 useless within a week.</p>

@@ -24,7 +24,7 @@
         apply();
         document.addEventListener('astro:after-swap', apply);
       })();
-    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.cRmvXsZP.js"></script><link rel="stylesheet" href="/_astro/Base.btdXfnBs.css"><link rel="stylesheet" href="/_astro/_..CHtkLoya.css"><script type="module" src="/_astro/page.CFYkGvk_.js"></script><style>[data-astro-transition-scope="astro-sj7yunko-1"] { view-transition-name: post-building-tuinime; }@layer astro { ::view-transition-old(post-building-tuinime) { 
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.cRmvXsZP.js"></script><link rel="stylesheet" href="/_astro/Base.ITSO8LQ8.css"><link rel="stylesheet" href="/_astro/_..CRg0TRw8.css"><script type="module" src="/_astro/page.CFYkGvk_.js"></script><style>[data-astro-transition-scope="astro-sj7yunko-1"] { view-transition-name: post-building-tuinime; }@layer astro { ::view-transition-old(post-building-tuinime) { 
 	animation-duration: 180ms;
 	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
 	animation-fill-mode: both;
@@ -65,7 +65,7 @@ are three things text grids are not famous for.</p>
 <p><a href="https://github.com/CyberSarvesh/TuiNime">TuiNime</a> is my attempt at one anyway: a Rust TUI where you browse what’s
 trending, search as you type, pick an episode, and hand playback to <a href="https://mpv.io">mpv</a>. The interesting part turned
 out to be <strong>everything that has to happen without freezing the screen</strong>.</p>
-<p><img src="/media/tuinime/demo.gif" alt="TuiNime browsing trending shows, searching, opening an episode list and switching themes"></p>
+<p><img src="/media/tuinime/demo.gif" alt="TuiNime browsing trending shows, searching, opening an episode list and switching themes" width="1054" height="697"></p>
 <h2 id="the-shape-of-it">The shape of it</h2>
 <figure class="tn" role="img" aria-label="TuiNime architecture. An event loop takes input, draws to the terminal through ratatui and starts mpv for playback, without waiting on the network. It spawns tokio tasks that call AniList and the providers over HTTP and send results back as BgEvent messages.">
 <style>
@@ -292,7 +292,7 @@ startup, with half-blocks as the fallback. Two details matter around it:</p>
 <li><strong>Sixel pixels aren’t cells.</strong> ratatui erases by diffing cells, so it can’t see them. The screen is cleared whenever
 the view changes, or old posters would haunt the next one.</li>
 </ul>
-<p><img src="/media/tuinime/details.png" alt="The details screen, with a poster drawn in half-blocks next to the synopsis and episode grid"></p>
+<p><img src="/media/tuinime/details.png" alt="The details screen, with a poster drawn in half-blocks next to the synopsis and episode grid" width="1318" height="871"></p>
 <h2 id="the-same-show-has-three-names">The same show has three names</h2>
 <p>AniList knows a show by its English, romaji and native titles. A provider usually knows one of them, and its IDs mean
 nothing to AniList. So TuiNime searches by each name, lowercases and strips the punctuation, and ranks what comes back:</p>
