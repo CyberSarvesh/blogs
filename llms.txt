@@ -4,6 +4,7 @@
 
 ## Writing
 
+- [One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS](https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/) (2026-12-21): How I built Paala for Winter Hacks in four days: a frost model, an exact pump planner, spoken Hindi, and a serverless AWS backend that plans a whole village again when the power fails.
 - [What I got wrong, and wrote down: building kevlens, part 2](https://blog.sarveshmohite.me/kevlens-what-i-got-wrong-and-wrote-down/) (2026-12-16): Building kevlens for the QNX Global Hackathon, 11 to 15 December: dropped trace events, a model that wrote a patch, a ceiling mutex the kernel does not log, and a fix that did not always fix.
 - [A late run leaves no stack trace: building kevlens, part 1](https://blog.sarveshmohite.me/kevlens-a-late-run-leaves-no-stack-trace/) (2026-12-15): Building kevlens for the QNX Global Hackathon, 9 to 11 December: booting QNX 8.0 under QEMU without root, a first real trace, and teaching a tool to say why a deadline was missed.
 - [The night before the deadline, I made the graph show its work](https://blog.sarveshmohite.me/lumen-the-night-before-the-deadline/) (2026-12-12): Building Lumen, part 3: what a fresh install got wrong, the live openCypher trace, vector search inside Relate, a clean-clone check, and where you can vote.

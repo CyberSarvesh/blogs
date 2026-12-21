@@ -1,0 +1,438 @@
+<!DOCTYPE html><html lang="en" class="no-js" data-theme="dark" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS · Sarvesh Mohite</title><meta name="description" content="How I built Paala for Winter Hacks in four days: a frost model, an exact pump planner, spoken Hindi, and a serverless AWS backend that plans a whole village again when the power fails."><link rel="canonical" href="https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Sarvesh's blog" href="/rss.xml"><link rel="sitemap" href="/sitemap-index.xml"><meta name="theme-color" content="#07090c"><meta property="og:type" content="article"><meta property="og:title" content="One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS · Sarvesh Mohite"><meta property="og:description" content="How I built Paala for Winter Hacks in four days: a frost model, an exact pump planner, spoken Hindi, and a serverless AWS backend that plans a whole village again when the power fails."><meta property="og:url" content="https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/"><meta property="og:site_name" content="Sarvesh Mohite"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS · Sarvesh Mohite"><meta name="twitter:description" content="How I built Paala for Winter Hacks in four days: a frost model, an exact pump planner, spoken Hindi, and a serverless AWS backend that plans a whole village again when the power fails."><meta name="author" content="Sarvesh Mohite"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://sarveshmohite.me/#website","url":"https://sarveshmohite.me/","name":"Sarvesh Mohite","alternateName":["CyberSarvesh","sarveshmohite.me"],"publisher":{"@id":"https://sarveshmohite.me/#person"}},{"@type":"Person","@id":"https://sarveshmohite.me/#person","name":"Sarvesh Mohite","alternateName":"CyberSarvesh","url":"https://sarveshmohite.me/","jobTitle":"Software Engineer","address":{"@type":"PostalAddress","addressLocality":"Mumbai","addressCountry":"IN"},"sameAs":["https://www.linkedin.com/in/sarvesh-mohite-0a6344251/","https://github.com/CyberSarvesh","https://leetcode.com/u/darth_sarvesh/","https://www.hackerrank.com/sarveshmohite201"],"worksFor":[{"@type":"Organization","name":"Neurohue Therapeutics"}],"alumniOf":[{"@type":"CollegeOrUniversity","name":"Sardar Patel Institute of Technology (SPIT)"}]},{"@type":"BlogPosting","@id":"https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/#post","headline":"One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS","description":"How I built Paala for Winter Hacks in four days: a frost model, an exact pump planner, spoken Hindi, and a serverless AWS backend that plans a whole village again when the power fails.","url":"https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/","mainEntityOfPage":"https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/","datePublished":"2026-12-21T00:00:00.000Z","dateModified":"2026-12-21T00:00:00.000Z","keywords":"aws, serverless, hackathon, python","author":{"@id":"https://sarveshmohite.me/#person"},"publisher":{"@id":"https://sarveshmohite.me/#person"},"isPartOf":{"@id":"https://sarveshmohite.me/#website"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sarveshmohite.me/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://blog.sarveshmohite.me/"},{"@type":"ListItem","position":3,"name":"One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS","item":"https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/"}]}]}</script><meta name="generator" content="Astro v7.4.12"><script>
+      (() => {
+        const apply = () => {
+          let t = null;
+          try { t = localStorage.getItem('theme'); } catch {}
+          if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          document.documentElement.dataset.theme = t;
+          document.documentElement.classList.remove('no-js');
+          // Skip the boot intro (and start hero animations at once) after the first visit.
+          let booted = false;
+          try { booted = sessionStorage.getItem('booted') === '1'; } catch {}
+          // Automated browsers (AI agents, crawlers, screenshot tools) get the same page
+          // without the boot intro or scroll-reveal, so nothing is hidden from them.
+          const bot = navigator.webdriver ||
+            /bot|crawl|spider|slurp|headless|lighthouse|GPTBot|ChatGPT|Claude|Anthropic|Perplexity|Google-Extended|CCBot|Bytespider|Applebot/i.test(navigator.userAgent);
+          if (bot) {
+            booted = true;
+            document.documentElement.classList.add('static');
+          }
+          if (booted || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('booted');
+          }
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.cRmvXsZP.js"></script><link rel="stylesheet" href="/_astro/Base.BG5liSji.css"><link rel="stylesheet" href="/_astro/_..CRg0TRw8.css"><script type="module" src="/_astro/page.CFYkGvk_.js"></script><style>[data-astro-transition-scope="astro-sj7yunko-1"] { view-transition-name: post-paala-one-pump-24-farmers-on-aws; }@layer astro { ::view-transition-old(post-paala-one-pump-24-farmers-on-aws) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-paala-one-pump-24-farmers-on-aws) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-paala-one-pump-24-farmers-on-aws) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-paala-one-pump-24-farmers-on-aws) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-sj7yunko-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-sj7yunko-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>Skip to content</a><div class="cursor-glow" aria-hidden="true" data-astro-cid-hkbrpulz></div><header class="nav" data-astro-cid-wpvy4v7s><div class="wrap bar" data-astro-cid-wpvy4v7s><a class="logo" href="https://sarveshmohite.me/" aria-label="Sarvesh Mohite, home" data-astro-cid-wpvy4v7s><span class="u" data-astro-cid-wpvy4v7s>sarvesh</span><span class="at" data-astro-cid-wpvy4v7s>@</span><span class="h" data-astro-cid-wpvy4v7s>mohite</span><span class="c" data-astro-cid-wpvy4v7s>:~/blog$</span><span class="caret" aria-hidden="true" data-astro-cid-wpvy4v7s></span></a><nav aria-label="Primary" data-astro-cid-wpvy4v7s><ul data-astro-cid-wpvy4v7s><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/about/" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>about</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/projects/" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>projects</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#stack" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>stack</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#shell" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>shell</a></li><li data-astro-cid-wpvy4v7s><a href="/" class="active" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>blog</a></li><li data-astro-cid-wpvy4v7s><a href="https://sarveshmohite.me/#contact" data-nav data-astro-cid-wpvy4v7s><span class="slash" data-astro-cid-wpvy4v7s>/</span>contact</a></li></ul></nav><div class="tools" data-astro-cid-wpvy4v7s><button class="icon-btn kbar" type="button" data-open-palette aria-label="Open command palette" data-astro-cid-wpvy4v7s><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" data-astro-cid-wpvy4v7s><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 17l6-6-6-6M12 19h8" data-astro-cid-wpvy4v7s></path></svg><kbd data-astro-cid-wpvy4v7s>Ctrl K</kbd></button><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light and dark theme" data-astro-cid-wpvy4v7s><svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" data-astro-cid-wpvy4v7s><circle cx="12" cy="12" r="4" fill="currentColor" data-astro-cid-wpvy4v7s></circle><g stroke="currentColor" stroke-width="2" stroke-linecap="round" data-astro-cid-wpvy4v7s><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" data-astro-cid-wpvy4v7s></path></g></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" data-astro-cid-wpvy4v7s><path fill="currentColor" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" data-astro-cid-wpvy4v7s></path></svg></button></div></div></header><script type="module">function e(){let e=document.documentElement,t=e.dataset.theme===`light`?`dark`:`light`,n=()=>{e.dataset.theme=t;try{localStorage.setItem(`theme`,t)}catch{}},r=document;r.startViewTransition&&!matchMedia(`(prefers-reduced-motion: reduce)`).matches?r.startViewTransition(n):n()}if(window.__toggleTheme=e,!window.__navInit){window.__navInit=!0,document.addEventListener(`click`,t=>{t.target.closest(`[data-theme-toggle]`)&&e()});let t=0;window.addEventListener(`scroll`,()=>{let e=window.scrollY,n=document.querySelector(`.nav`);n?.classList.toggle(`scrolled`,e>8),n?.classList.toggle(`hide`,e>400&&e>t),t=e},{passive:!0})}</script><main id="main" data-astro-cid-hkbrpulz><div class="progress" aria-hidden="true" data-astro-cid-3vzhc3g7></div><article class="wrap post" data-astro-cid-3vzhc3g7><header class="head" data-astro-cid-3vzhc3g7><a class="back mono" href="/" data-astro-cid-3vzhc3g7>← cd ..</a><div class="meta mono" data-astro-cid-3vzhc3g7><time datetime="2026-12-21T00:00:00.000Z" data-astro-cid-3vzhc3g7>21 Dec 2026</time><span data-astro-cid-3vzhc3g7>·</span><span data-astro-cid-3vzhc3g7>18 min read</span></div><h1 data-astro-transition-scope="astro-sj7yunko-1" data-astro-cid-3vzhc3g7>One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS</h1><p class="desc" data-astro-cid-3vzhc3g7>How I built Paala for Winter Hacks in four days: a frost model, an exact pump planner, spoken Hindi, and a serverless AWS backend that plans a whole village again when the power fails.</p><ul class="tags mono" data-astro-cid-3vzhc3g7><li data-astro-cid-3vzhc3g7><a href="/tags/aws/" data-astro-cid-3vzhc3g7>#aws</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/serverless/" data-astro-cid-3vzhc3g7>#serverless</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/hackathon/" data-astro-cid-3vzhc3g7>#hackathon</a></li><li data-astro-cid-3vzhc3g7><a href="/tags/python/" data-astro-cid-3vzhc3g7>#python</a></li></ul></header><div class="layout" data-astro-cid-3vzhc3g7><aside class="toc mono" aria-label="On this page" data-astro-cid-3vzhc3g7><p data-astro-cid-3vzhc3g7>on this page</p><ol data-astro-cid-3vzhc3g7><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-rules-i-set-on-day-one" data-toc="the-rules-i-set-on-day-one" data-astro-cid-3vzhc3g7>The rules I set on day one</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#what-a-farmer-actually-sees" data-toc="what-a-farmer-actually-sees" data-astro-cid-3vzhc3g7>What a farmer actually sees</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-science-which-fields-will-freeze-tonight" data-toc="the-science-which-fields-will-freeze-tonight" data-astro-cid-3vzhc3g7>The science: which fields will freeze tonight?</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#where-the-science-did-not-hold-up" data-toc="where-the-science-did-not-hold-up" data-astro-cid-3vzhc3g7>Where the science did not hold up</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-planner-who-gets-the-pump" data-toc="the-planner-who-gets-the-pump" data-astro-cid-3vzhc3g7>The planner: who gets the pump?</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#what-a-turn-costs-and-what-it-is-worth" data-toc="what-a-turn-costs-and-what-it-is-worth" data-astro-cid-3vzhc3g7>What a turn costs and what it is worth</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#searching-every-possible-night-exactly" data-toc="searching-every-possible-night-exactly" data-astro-cid-3vzhc3g7>Searching every possible night, exactly</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#replanning-halfway-through-a-night" data-toc="replanning-halfway-through-a-night" data-astro-cid-3vzhc3g7>Replanning halfway through a night</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#how-it-runs-on-aws" data-toc="how-it-runs-on-aws" data-astro-cid-3vzhc3g7>How it runs on AWS</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#eventbridge-scheduler-every-hour-in-india-time" data-toc="eventbridge-scheduler-every-hour-in-india-time" data-astro-cid-3vzhc3g7>EventBridge Scheduler: every hour, in India time</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#step-functions-retries-are-configuration-not-code" data-toc="step-functions-retries-are-configuration-not-code" data-astro-cid-3vzhc3g7>Step Functions: retries are configuration, not code</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#lambda-five-functions-one-codebase" data-toc="lambda-five-functions-one-codebase" data-astro-cid-3vzhc3g7>Lambda: five functions, one codebase</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#dynamodb-plans-are-never-overwritten" data-toc="dynamodb-plans-are-never-overwritten" data-astro-cid-3vzhc3g7>DynamoDB: plans are never overwritten</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#polly-and-s3-speak-once-reuse-forever" data-toc="polly-and-s3-speak-once-reuse-forever" data-astro-cid-3vzhc3g7>Polly and S3: speak once, reuse forever</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#api-gateway-three-routes-and-a-budget-guard" data-toc="api-gateway-three-routes-and-a-budget-guard" data-astro-cid-3vzhc3g7>API Gateway: three routes and a budget guard</a></li><li class="d3" data-astro-cid-3vzhc3g7><a href="#amazon-location-and-amplify" data-toc="amazon-location-and-amplify" data-astro-cid-3vzhc3g7>Amazon Location and Amplify</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#the-load-test-200-villages-lose-power-at-once" data-toc="the-load-test-200-villages-lose-power-at-once" data-astro-cid-3vzhc3g7>The load test: 200 villages lose power at once</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#how-i-built-it" data-toc="how-i-built-it" data-astro-cid-3vzhc3g7>How I built it</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#what-aws-did-well-and-what-i-would-change" data-toc="what-aws-did-well-and-what-i-would-change" data-astro-cid-3vzhc3g7>What AWS did well, and what I would change</a></li><li class="d2" data-astro-cid-3vzhc3g7><a href="#what-is-simulated-and-what-is-next" data-toc="what-is-simulated-and-what-is-next" data-astro-cid-3vzhc3g7>What is simulated, and what is next</a></li></ol></aside><div class="prose" data-astro-cid-3vzhc3g7><p>It is a frost night in a village in Rajasthan. Twenty-four farmers share one water pump. Watering a field before the
+coldest hours can save the crop, because wet soil gives off heat through the night. But one pump cannot reach every
+field in time, and the power can fail at any moment.</p>
+<p>So a farmer has two bad choices. He can sleep and hope his turn comes, or he can stand in his field in the cold and wait.
+If the power fails while he is asleep, nobody tells him his time has changed.</p>
+<p>This is not something I made up for a hackathon. In January 2023, a farmer in Sikar district told
+<a href="https://www.gaonconnection.com/english/rajasthan-coldwave-climate-change-agriculture-farmer-mustard-oilseed-production-price-hike-business-51585/">Gaon Connection</a>
+that the power sometimes stops six minutes after it comes on. In Ganganagar, where farmers water at night, villagers
+have died of snakebite on the way to their fields, <a href="https://india.mongabay.com/2022/12/energy-transition-offers-a-ray-of-hope-to-farmers-struggling-in-chilling-winter/">Mongabay India</a>
+reported.</p>
+<p><strong>Paala</strong> (पाला, Hindi for frost) is what I built for the AWS Winter Hacks hackathon, from 17 to 20 December. It tells each
+farmer one thing, in spoken Hindi: your turn is at 1:49, or cover your crop, or sleep well. When someone reports a power
+cut, it plans the whole night again and moves every farmer’s alarm.</p>
+<ul>
+<li><strong>Try it:</strong> <a href="https://main.d3a55xkl9cbkz7.amplifyapp.com">main.d3a55xkl9cbkz7.amplifyapp.com</a></li>
+<li><strong>Code:</strong> <a href="https://github.com/CyberSarvesh/paala">github.com/CyberSarvesh/paala</a></li>
+<li><strong>Demo video:</strong> <a href="https://youtu.be/Fo_Y3LqwIzU">youtu.be/Fo_Y3LqwIzU</a></li>
+</ul>
+<p>This post covers the whole thing: the problem, the science, the planner, every AWS service and why it is there, the
+load test, and what does not work yet.</p>
+<p><img src="/media/paala/story-start.jpg" alt="The opening of Paala: a farmer asleep in his hut, his potato field outside, and the question of whether he should sleep or wait" width="1600" height="900"></p>
+<h2 id="the-rules-i-set-on-day-one">The rules I set on day one</h2>
+<p>I wrote two rules into the project before any code.</p>
+<p><strong>Never invent data, and label everything simulated.</strong> The village is real (Kotputli, in Rajasthan) and the forecast is
+real. The 24 plot outlines were traced by eye from a satellite photo. The farmer names, crops and crop values are made
+up, and the site says so on every page. Every constant the model uses lives in one file, <code>config/assumptions.yaml</code>,
+with either a source link or the word <code>ASSUMPTION</code> next to it.</p>
+<p><strong>Never claim something that has not run.</strong> If a number appears in the README, the video or this post, a script in the
+repository produced it. That rule cost me some nice headlines, as you will see further down.</p>
+<h2 id="what-a-farmer-actually-sees">What a farmer actually sees</h2>
+<p>Paala has three pages, for three different people.</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Who it is for</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The story</td>
+<td>A judge, or anyone new</td>
+<td>One farmer’s night, step by step. You cut the power yourself and watch what it does</td>
+</tr>
+<tr>
+<td>The farmer’s page</td>
+<td>A farmer, on a phone</td>
+<td>One answer in big Hindi text, a button to hear it, and an alarm</td>
+</tr>
+<tr>
+<td>The village map</td>
+<td>Whoever runs the pump</td>
+<td>All 24 plots, the pump’s night, and why each plot was chosen</td>
+</tr>
+</tbody>
+</table>
+<p>The story follows Jagdish, a made-up potato farmer. At 6 PM his phone tells him his turn is at 12:19 AM, and he gets 102
+minutes of water. He sets an alarm and sleeps.</p>
+<p>At 11 PM the power fails. His 12:19 AM turn is no longer true. In the story, you press the button that reports the cut.</p>
+<p><img src="/media/paala/power-cut.jpg" alt="11 PM: the power fails and the pump stops, while Jagdish sleeps through it" width="1600" height="900"></p>
+<p>Paala sends that report to AWS, plans all 24 fields again, and moves his turn to 1:49 AM. His alarm moves to 1:34 AM by
+itself. The page shows a ghost of him standing beside a pump he cannot use yet, at about 3°C: that is where he would
+have been at 12:19 if nobody had told him.</p>
+<p><img src="/media/paala/news.jpg" alt="Paala replans live on AWS: the new turn is 1:49 AM, the alarm moves, and Jagdish sleeps 90 minutes more" width="1600" height="900"></p>
+<p>The part I care about most comes next. One pump cannot save every field, and Paala does not pretend it can. Sita, a
+neighbour, loses her turn because of the cut. She is told at 11 PM, while there is still time to cover her nursery
+with straw or cloth. A bad answer given early is worth more than a good answer that never comes.</p>
+<p><img src="/media/paala/sita.jpg" alt="The power cut cost Sita her turn, so Paala tells her early, while she can still cover her plants" width="1600" height="900"></p>
+<p>On the farmer’s own page, the answer is the biggest thing on the screen. When it is time, the phone rings and shows
+one line: <em>जागिए! आपकी पानी की बारी रात 1:49 बजे है।</em> (Wake up! Your turn for water is at 1:49 AM.)</p>
+<p><img src="/media/paala/wake-up.jpg" alt="The farmer’s phone at 1:34 AM: a full-screen alarm in Hindi with an I am awake button" width="1600" height="900"></p>
+<p>To be clear about the limits: the farmer’s page is a web page. It does not send SMS. The alarm only rings while the page
+is open, so the phone has to stay on and charging. And Paala cannot detect a power cut by itself: somebody has to report
+it. In the demo, that is you.</p>
+<h2 id="the-science-which-fields-will-freeze-tonight">The science: which fields will freeze tonight?</h2>
+<p>A forecast gives one temperature for a whole area, at 2 metres above the ground. Crops sit lower, and on a clear, still
+night cold air drains downhill and pools in low spots. So two fields a few hundred metres apart can have different
+nights.</p>
+<p>Paala’s frost model takes the hourly forecast from <a href="https://open-meteo.com/">Open-Meteo</a> and adjusts it for each plot:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>field_temp = forecast_temp - 3.0 °C × stability × pooling_weight</span></span></code></pre>
+<ul>
+<li><strong>Stability</strong> is high on clear, calm nights and zero in the day: <code>(1 - cloud/100) × exp(-(wind / 2.5 m/s)²)</code>.</li>
+<li><strong>Pooling weight</strong> comes from each plot’s height, using the Copernicus GLO-30 elevation model from the
+<a href="https://registry.opendata.aws/copernicus-dem/">Registry of Open Data on AWS</a>. Lower plots get colder. The weights
+average to zero across the village, so the model moves fields relative to each other without changing the village’s
+average.</li>
+</ul>
+<p>Then it turns temperatures into a <strong>damage chance</strong>. Forecasts are wrong by about 1.6 °C on average (published frost
+models report 1.5 to 1.7), so instead of a yes or no, each field gets a probability:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>damage_chance = Φ((critical_temp - forecast_low) / 1.6)</span></span></code></pre>
+<p><code>Φ</code> is the normal distribution. A potato’s critical temperature is about -1 °C. Fields with less than a 10% chance are
+marked safe, and nobody is woken up for them.</p>
+<h3 id="where-the-science-did-not-hold-up">Where the science did not hold up</h3>
+<p>I checked the terrain effect against NASA’s ECOSTRESS satellite, which measures ground temperature from space. On five
+held-out nights, the model’s median rank correlation with the satellite was <strong>0.00</strong>. Raw elevation alone scored 0.14.
+In other words, the cold-air pooling term did not predict which plots were colder.</p>
+<p>I also replayed January 2023, the frost that damaged potato and vegetable crops across north India. Station air
+temperatures fell to 0 °C or below on four station-nights. Neither the archived forecast nor my bias correction
+predicted any of them.</p>
+<p>Both results are in the README, and the terrain effect is labelled as an assumption. With 24 plots this close together,
+it only separates them by about 0.15 °C anyway. The forecast is the real weak spot, and that is worth knowing before
+anyone trusts a tool like this with a harvest.</p>
+<h2 id="the-planner-who-gets-the-pump">The planner: who gets the pump?</h2>
+<p>This is the part I am proudest of, and the part the AWS backend exists to run.</p>
+<h3 id="what-a-turn-costs-and-what-it-is-worth">What a turn costs and what it is worth</h3>
+<p>Each plot needs about 25 mm of water. The pump moves 40 m³ an hour, and every change of field costs 10 minutes of setup.
+So a plot’s turn takes:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>minutes = area_m² × 0.025 m ÷ 40 m³/h × 60 + 10</span></span></code></pre>
+<p>Santosh’s plot is 2,367 m², which works out to 99 minutes. On the map, his turn runs from 18:00 to 19:39.</p>
+<p>Watering lifts a crop’s temperature by about 2 °C. (The FAO reports 1 to 4 °C; I chose the cautious end.) The <strong>value</strong>
+of a turn is the crop value it is expected to save:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>saved = crop_value × (P(damage if not watered) - P(damage if watered))</span></span></code></pre>
+<p>But there is a catch that a simple formula misses. Water only helps if it arrives <em>before</em> the cold does. If a plot’s
+turn ends at 3 AM and the frost arrived at 2 AM, the water came too late. So the real function the planner maximises,
+<code>expected_saved</code>, is averaged over the forecast error: it counts a field as saved only when it would have been damaged
+without water, watering lifts it above the critical temperature, and the water arrived before the actual temperature
+got within a safety margin of that point.</p>
+<h3 id="searching-every-possible-night-exactly">Searching every possible night, exactly</h3>
+<p>With one pump, 24 plots and a deadline for each, the question is: which plots, in which order? That is a scheduling
+problem, and the obvious approaches are wrong in obvious ways. Watering the coldest field first can waste the pump on a
+huge plot that will not finish in time. First come, first served ignores the frost entirely.</p>
+<p>Paala finds the <strong>exact best answer</strong>. The planner searches over <em>sets</em> of fields rather than orders. That works
+because of two properties of this problem: the value of a turn never grows when it finishes later, and the time a set
+of turns finishes does not depend on their order. So for each subset of fields, the planner only needs the best value
+and the pump time used. With 24 fields that is 2²⁴, about 16.7 million subsets, done with NumPy arrays one layer at a
+time. That is also why 24 is a hard limit: each extra plot doubles the work.</p>
+<p>Power cuts are part of the search, not an afterthought. A function called <code>wall_clock</code> turns “minutes of pumping” into
+“the time on the clock”, pausing during every cut. So a plan is always for the night as it really is.</p>
+<p>On a simulated -2 °C night, this saves <strong>₹1,29,075</strong> of crop against <strong>₹58,014</strong> for watering the coldest field first:
+more than twice as much, with the same pump. The crop values are invented, but the comparison uses the same fields,
+the same night and the same scoring for both.</p>
+<p><img src="/media/paala/village.jpg" alt="The village map: 24 traced plots on a satellite photo, coloured blue for gets water and yellow for cover the crop, with the pump’s night as a timeline" width="1600" height="900"></p>
+<h3 id="replanning-halfway-through-a-night">Replanning halfway through a night</h3>
+<p>A replan is harder than a first plan, because some of the night has already happened. When a power cut arrives:</p>
+<ul>
+<li>Fields that already finished are kept as done, with their old times.</li>
+<li>A field that was halfway through keeps the minutes of water it already got, and only the rest is scheduled. If the
+rest no longer fits, the field becomes “cover your crop”.
+One more rule applies to every plan, not just replans: a farmer who missed out last night gets 25% extra weight tonight,
+so the same family does not lose every time. That is a values decision, not a technical one, and it is marked as an
+assumption. I wanted it written down where anyone could see it and argue with it.</li>
+</ul>
+<h2 id="how-it-runs-on-aws">How it runs on AWS</h2>
+<p>Everything is in one AWS SAM template, <code>backend/template.yaml</code>, deployed to the Mumbai region (<code>ap-south-1</code>). There
+are no servers to run or patch.</p>
+<p><a href="/media/paala/architecture.svg"><img src="/media/paala/architecture.svg" alt="Paala’s architecture: EventBridge Scheduler starts a Step Functions workflow of three Lambdas every hour; plans go to DynamoDB; the farmer’s phone calls API Gateway and a Lambda that replans, with Polly speaking Hindi and S3 storing clips"></a></p>
+<p><em>Click the diagram to open it full size.</em></p>
+<p>There are two paths through it. The <strong>scheduled path</strong> builds tonight’s plan from the latest forecast, every hour in the
+evening. The <strong>request path</strong> answers farmers, and replans when the power fails.</p>
+<h3 id="eventbridge-scheduler-every-hour-in-india-time">EventBridge Scheduler: every hour, in India time</h3>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">ScheduleExpression</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">cron(0 15-23 * * ? *)</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">ScheduleExpressionTimezone</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">Asia/Kolkata</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">Input</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">'{"village_id": "kotputli", "mode": "live"}'</span></span></code></pre>
+<p>The plan starts at 3 PM India time and refreshes every hour until 11 PM, so it follows the latest forecast. EventBridge
+Scheduler supports time zones directly, so there is no UTC arithmetic, and no server sitting awake all day to fire a
+timer.</p>
+<h3 id="step-functions-retries-are-configuration-not-code">Step Functions: retries are configuration, not code</h3>
+<p>The workflow has three steps, each a Lambda: <strong>fetch</strong> the forecast, run the <strong>frost</strong> model, and <strong>plan</strong> the pump and
+publish. The interesting part is what happens when something fails.</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">FetchForecast</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">:</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">  Type</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">Task</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">  Retry</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">:</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">    - </span><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">ErrorEquals</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: [</span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">ForecastUnavailable</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">, </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">Lambda.ServiceException</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">,</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">                    Lambda.TooManyRequestsException</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">, </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">Lambda.SdkClientException</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">]</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">      IntervalSeconds</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">30</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">      MaxAttempts</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">3</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">      BackoffRate</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">2</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">  Catch</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">:</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">    - </span><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">ErrorEquals</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: [</span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">States.ALL</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">]</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">      ResultPath</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">$.error</span></span>
+<span class="line"><span style="--shiki-light:#22863A;--shiki-dark:#8DDB8C">      Next</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">: </span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">MarkStale</span></span></code></pre>
+<p>The forecast is the only step that talks to the outside world, so it gets retries: after 30, 60 and 120 seconds. If it
+still fails, or any later step fails, the workflow does not leave the village with nothing. A fourth Lambda,
+<code>MarkStale</code>, keeps the last good plan up and marks it as old, so the farmer’s page can say “this plan is from 6 PM”
+instead of pretending it is fresh. A stale plan that says it is stale is honest. An empty page is not.</p>
+<p>Every scheduled run I checked succeeded, in about 7.2 to 7.5 seconds end to end. I know that because Step Functions keeps the
+history of every execution, with the time of each step.</p>
+<h3 id="lambda-five-functions-one-codebase">Lambda: five functions, one codebase</h3>
+<p>All five functions run Python 3.13 from the same build. The pipeline functions get 512 MB and the API gets 1024 MB,
+because the planner is NumPy-heavy and Lambda gives more CPU with more memory.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fetch</td>
+<td>Gets the hourly forecast from Open-Meteo and saves it to S3</td>
+</tr>
+<tr>
+<td>Frost</td>
+<td>Turns the forecast into each plot’s temperatures and damage chances</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td>Runs the planner, writes Hindi messages, saves the plan</td>
+</tr>
+<tr>
+<td>Stale</td>
+<td>Keeps the last good plan and marks it as old</td>
+</tr>
+<tr>
+<td>API</td>
+<td>Serves plans and fields, and replans on a power cut</td>
+</tr>
+</tbody>
+</table>
+<p>The planner code knows nothing about Lambda. The same <code>build_plan</code> function runs in the tests, on my laptop and on AWS,
+which is why the 175 Python tests mean something.</p>
+<h3 id="dynamodb-plans-are-never-overwritten">DynamoDB: plans are never overwritten</h3>
+<p>One table holds everything, with a partition key and a sort key:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>pk = VILLAGE#&lt;id&gt;</span></span>
+<span class="line"><span>sk = FIELDS                                the village's plots</span></span>
+<span class="line"><span>     NIGHT#&lt;night&gt;#PLAN#&lt;version:06d&gt;      one plan version, never overwritten</span></span>
+<span class="line"><span>     NIGHT#&lt;night&gt;#EVENT#&lt;event key&gt;       one saved power cut, written once</span></span></code></pre>
+<p>Dates and zero-padded version numbers sort as text, so a single descending query returns the latest plan for the
+latest night. Every version is kept, so the farmer can be told what changed and why.</p>
+<p>The hard problem is two power cuts reported at the same moment. Both replans read version 7 and both try to write
+version 8. Without care, one silently overwrites the other. The fix is a <strong>conditional write</strong>:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">self</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">.db.put_item(</span><span style="--shiki-light:#E36209;--shiki-dark:#F69D50">TableName</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">self</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">.table, </span><span style="--shiki-light:#E36209;--shiki-dark:#F69D50">Item</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">=</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">item,</span></span>
+<span class="line"><span style="--shiki-light:#E36209;--shiki-dark:#F69D50">                 ConditionExpression</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">=</span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">"attribute_not_exists(sk)"</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">)</span></span></code></pre>
+<p>A version is written only if it does not exist yet. The loser gets a conflict, reloads the newest plan, and replans on
+top of it. Nobody’s change is lost.</p>
+<p>Two more DynamoDB features did real work:</p>
+<ul>
+<li><strong>The same power cut is saved once.</strong> A cut is keyed by its start and end, so if the website sends it twice (a slow
+network, a retry), the second request gets back the plan the first one made. That makes retries safe, which matters
+later.</li>
+<li><strong>Visitors’ copies delete themselves.</strong> When you try the demo, you get your own copy of the village, so you cannot
+break it for the next judge. Each copy has an expiry time, and DynamoDB’s TTL removes it after a day.</li>
+</ul>
+<p>The table is on-demand billing, encrypted, with point-in-time recovery switched on.</p>
+<h3 id="polly-and-s3-speak-once-reuse-forever">Polly and S3: speak once, reuse forever</h3>
+<p>Not every farmer reads easily, so every message is also spoken, by Amazon Polly’s neural Hindi voice, Kajal. If that
+voice is not offered in the region, it falls back to the standard voice, Aditi.</p>
+<p>Speech costs money and time, and the same sentence comes up again and again. So each clip is saved in S3 under a hash
+of the voice and the text:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">key </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067"> f</span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">"audio/</span><span style="--shiki-light:#005CC5;--shiki-dark:#F47067">{</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">sha256((voice </span><span style="--shiki-light:#D73A49;--shiki-dark:#F47067">+</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7"> text).encode()).hexdigest()[:</span><span style="--shiki-light:#005CC5;--shiki-dark:#6CB6FF">32</span><span style="--shiki-light:#24292E;--shiki-dark:#ADBAC7">]</span><span style="--shiki-light:#005CC5;--shiki-dark:#F47067">}</span><span style="--shiki-light:#032F62;--shiki-dark:#96D0FF">.mp3"</span></span></code></pre>
+<p>Before speaking, the API checks whether that file already exists. If it does, Polly is never called. The bucket blocks
+all public access, and the phone gets a pre-signed link that expires after an hour.</p>
+<h3 id="api-gateway-three-routes-and-a-budget-guard">API Gateway: three routes and a budget guard</h3>
+<p>The public API is an HTTP API with three routes:</p>
+<pre class="astro-code astro-code-themes github-light github-dark-dimmed" style="--shiki-light:#24292e;--shiki-dark:#adbac7;--shiki-light-bg:#fff;--shiki-dark-bg:#22272e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>GET  /villages/{id}/plan                tonight's plan</span></span>
+<span class="line"><span>GET  /villages/{id}/fields/{field_id}   one farmer's answer and voice clip</span></span>
+<span class="line"><span>POST /villages/{id}/events              report a power cut, get the new plan</span></span></code></pre>
+<p>Every route is limited to 10 requests a second, with bursts of 20. That is my own cap, so a public demo link cannot
+turn into a surprise bill.</p>
+<h3 id="amazon-location-and-amplify">Amazon Location and Amplify</h3>
+<p>The village map uses satellite imagery from <strong>Amazon Location Service</strong>, drawn with the open-source
+<a href="https://maplibre.org/">MapLibre</a> library, with the 24 traced plots on top. The website itself is plain Vite and
+JavaScript, hosted on <strong>AWS Amplify</strong>. The farmer’s page asks for a newer plan every minute while it is open.</p>
+<h2 id="the-load-test-200-villages-lose-power-at-once">The load test: 200 villages lose power at once</h2>
+<p>A cold night does not hit one village. It hits a whole district, and one grid failure reaches many villages in the
+same minute. So the question for the backend is not “can it replan one village?” but “what happens when hundreds
+replan at once?”</p>
+<p>Three design choices are meant to answer that:</p>
+<ul>
+<li>Villages do not share data. Each has its own DynamoDB key, and the API keeps no state between requests, so replans
+for different villages run side by side.</li>
+<li>Two changes to the same village cannot overwrite each other, thanks to the conditional write.</li>
+<li>The same power cut sent twice is applied once, so the website can safely try again when the service is busy.</li>
+</ul>
+<p><code>backend/load_test.py</code> makes a fresh copy of the village for each simulated village, cuts the power in all of them,
+checks every answer, and reports how long each took. Every simulated village has the same night, so every correct
+answer must be the same plan, and the test checks that too. I ran it on the live AWS service
+on 20 December, 5 at once and then 8 more each second, with no retries.</p>
+<p><img src="/media/paala/load-test.jpg" alt="The real load test output: 197 of 200 villages replanned correctly, 3 refused with HTTP 503, 0 wrong answers" width="1600" height="900"></p>
+<table>
+<thead>
+<tr>
+<th>Simulated villages</th>
+<th>Plots</th>
+<th>Replanned correctly</th>
+<th>Refused (HTTP 503)</th>
+<th>Wrong plans</th>
+<th>Time for a new plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>4,800</td>
+<td>197</td>
+<td>3</td>
+<td><strong>0</strong></td>
+<td>169 ms typical, 95% within 3.2 s, slowest 21 s</td>
+</tr>
+</tbody>
+</table>
+<p>It was not 200 out of 200, and I did not want to hide that. CloudWatch shows exactly what happened: 3 Lambda throttles,
+and a peak of <strong>10 functions running at once</strong> in the same minute. New AWS accounts can run only 10 Lambdas at the same
+time. The planner was not the limit; the account was. The longest a function ran was 923 ms, and there were zero
+function errors.</p>
+<p>Two things make this less bad than it sounds. None of the 200 villages got a <em>wrong</em> plan, which is the failure that
+would actually hurt a farmer. And the three refusals are exactly what the “same power cut sent twice is applied once”
+design is for: the real website tries again, safely. The load test deliberately did not, so the number is honest.</p>
+<p>The fix is not code. It is asking AWS for a higher concurrency limit, which a real deployment would do on day one.</p>
+<h2 id="how-i-built-it">How I built it</h2>
+<p>I built Paala alone, with two AI coding tools: <a href="https://kiro.dev">Kiro</a> and <a href="https://claude.com/claude-code">Claude Code</a>.
+The project is split into small work orders, each with a written report, in <code>crew/orders/</code> and <code>crew/reports/</code>. The
+honesty rules above are part of every order. A tool that writes code fast will also write a confident wrong number
+fast, so every result had to come with the command that produced it.</p>
+<p>The test suite has 175 Python tests and 55 web tests. Some of them check the AWS template itself: the constants in
+<code>template.yaml</code>, like the API rate limit, must match <code>config/assumptions.yaml</code>, so the documentation cannot drift from
+what is deployed.</p>
+<p>The first version was a technical dashboard: a map, a timeline and a table. It worked, and nobody would have cared.
+What changed it was asking what a farmer would actually want at 11 PM, and the answer was one sentence. The story page,
+the big Hindi text and the moving alarm all came from that question. The algorithm was the easy part. Turning a
+24-field plan into a sentence a tired farmer can trust was the hard part.</p>
+<h2 id="what-aws-did-well-and-what-i-would-change">What AWS did well, and what I would change</h2>
+<p><strong>What worked well:</strong></p>
+<ul>
+<li><strong>Step Functions</strong> made failure handling readable. The retry and fallback policy is a few lines of configuration, and
+the execution history showed me each step’s timing without any logging code.</li>
+<li><strong>DynamoDB conditional writes</strong> solved the hardest correctness problem in one line.</li>
+<li><strong>EventBridge Scheduler’s time zones</strong> meant “3 PM India time” was written as “3 PM India time”.</li>
+<li><strong>SAM</strong> kept the whole backend in one file I can review in Git and deploy again the same way.</li>
+</ul>
+<p><strong>What I would change:</strong></p>
+<ul>
+<li><strong>The concurrency limit was invisible until it hurt.</strong> Nothing at deploy time said “this account can run 10
+functions at once”. I found it with a load test and a CloudWatch graph.</li>
+<li><strong>API Gateway’s 503 looked like a crash.</strong> When Lambda was throttled, users got a plain 503. A 429, or a message
+naming the limit, would have saved me some time.</li>
+<li><strong>Polly has no Rajasthani or Marwari voice.</strong> Hindi works, but the farmers I designed for often speak something else
+at home.</li>
+</ul>
+<h2 id="what-is-simulated-and-what-is-next">What is simulated, and what is next</h2>
+<p>To be precise about what is real:</p>
+<table>
+<thead>
+<tr>
+<th>Real</th>
+<th>Simulated or assumed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The village location and satellite map</td>
+<td>The 24 plot outlines (traced by eye)</td>
+</tr>
+<tr>
+<td>Tonight’s forecast, refreshed every hour</td>
+<td>The frost night in the demo (shifted to -2 °C)</td>
+</tr>
+<tr>
+<td>The planner and every replan, live on AWS</td>
+<td>Farmer names, crops and crop values</td>
+</tr>
+<tr>
+<td>The Hindi voice</td>
+<td>The terrain effect (did not pass the satellite check)</td>
+</tr>
+<tr>
+<td>The 200-village load test</td>
+<td>The pump’s position and flow rate</td>
+</tr>
+</tbody>
+</table>
+<p>No farmer has used Paala yet. That is the honest next step, and the most important one. After that:</p>
+<ul>
+<li><strong>Phone calls or SMS instead of a web page</strong>, so the alarm does not depend on a phone staying awake all night.</li>
+<li><strong>Detecting power cuts automatically</strong>, for example from a cheap sensor on the pump, instead of waiting for a report.</li>
+<li><strong>A native speaker checking every Hindi message</strong>, and other languages after that.</li>
+<li><strong>A better forecast.</strong> The model missed the January 2023 frost, and no planner can fix a forecast that misses the cold.</li>
+</ul>
+<p>Paala cannot stop the frost. What it can do is make sure every farmer on a frost night gets an answer, and that nobody
+has to stand in the cold to find out.</p>
+<p>If you have worked on irrigation, rural power or frost forecasting in India, I would love to hear what I got wrong.
+The code is on <a href="https://github.com/CyberSarvesh/paala">GitHub</a>, and the demo is
+<a href="https://main.d3a55xkl9cbkz7.amplifyapp.com">live</a>.</p>
+</div></div><footer class="end" data-astro-cid-3vzhc3g7><p class="sig mono" data-astro-cid-3vzhc3g7><span class="accent" data-astro-cid-3vzhc3g7>EOF</span> · written by Sarvesh Mohite. Spotted a bug? <a href="mailto:sarveshmohite2005@gmail.com?subject=Re%3A%20One%20pump%2C%2024%20farmers%20and%20a%20power%20cut%20at%2011%20PM%3A%20building%20Paala%20on%20AWS" data-astro-cid-3vzhc3g7>send a patch</a>.</p><nav class="pn" aria-label="More posts" data-astro-cid-3vzhc3g7><span data-astro-cid-3vzhc3g7></span><a class="older" href="/kevlens-what-i-got-wrong-and-wrote-down/" data-astro-cid-3vzhc3g7><span class="mono" data-astro-cid-3vzhc3g7>older →</span>What I got wrong, and wrote down: building kevlens, part 2</a></nav></footer></article></main><footer class="foot" data-astro-cid-jo6i4kqk><div class="wrap row" data-astro-cid-jo6i4kqk><p class="mono" data-astro-cid-jo6i4kqk><span class="accent" data-astro-cid-jo6i4kqk>●</span> all systems nominal · PID 1 · runlevel: caffeinated</p><ul class="mono" data-astro-cid-jo6i4kqk><li data-astro-cid-jo6i4kqk><a href="https://sarveshmohite.me/about/" data-astro-cid-jo6i4kqk>about</a></li><li data-astro-cid-jo6i4kqk><a href="https://github.com/CyberSarvesh" data-astro-cid-jo6i4kqk>github</a></li><li data-astro-cid-jo6i4kqk><a href="https://www.linkedin.com/in/sarvesh-mohite-0a6344251/" data-astro-cid-jo6i4kqk>linkedin</a></li><li data-astro-cid-jo6i4kqk><a href="/" data-astro-cid-jo6i4kqk>blog</a></li><li data-astro-cid-jo6i4kqk><a href="/rss.xml" data-astro-cid-jo6i4kqk>rss</a></li><li data-astro-cid-jo6i4kqk><a href="https://sarveshmohite.me/#contact" data-astro-cid-jo6i4kqk>contact</a></li></ul><p class="mono muted" data-astro-cid-jo6i4kqk>© 2026 Sarvesh Mohite. Built with Astro.</p></div></footer><dialog data-astro-transition-persist="palette" class="palette" aria-label="Command palette" data-palette data-astro-cid-n5udgzh5><div class="box" data-astro-cid-n5udgzh5><div class="search" data-astro-cid-n5udgzh5><span class="mono accent" data-astro-cid-n5udgzh5>❯</span><input type="text" placeholder="Jump to a section, post or repo…" aria-label="Search commands" autocomplete="off" spellcheck="false" data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>esc</kbd></div><ul role="listbox" data-astro-cid-n5udgzh5><li role="option" data-group="go to" data-href="https://sarveshmohite.me/" data-label="home  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Home</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#experience" data-label="experience work &amp; education go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Experience</span><span class="h" data-astro-cid-n5udgzh5>work &amp; education</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#work" data-label="work projects go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Work</span><span class="h" data-astro-cid-n5udgzh5>projects</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#stack" data-label="stack  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Stack</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#shell" data-label="shell interactive terminal go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Shell</span><span class="h" data-astro-cid-n5udgzh5>interactive terminal</span></li><li role="option" data-group="go to" data-href="/" data-label="blog  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Blog</span></li><li role="option" data-group="go to" data-href="https://sarveshmohite.me/#contact" data-label="contact  go to" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>go to</span><span class="l" data-astro-cid-n5udgzh5>Contact</span></li><li role="option" data-group="posts" data-href="/paala-one-pump-24-farmers-on-aws/" data-label="one pump, 24 farmers and a power cut at 11 pm: building paala on aws  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS</span></li><li role="option" data-group="posts" data-href="/kevlens-what-i-got-wrong-and-wrote-down/" data-label="what i got wrong, and wrote down: building kevlens, part 2  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>What I got wrong, and wrote down: building kevlens, part 2</span></li><li role="option" data-group="posts" data-href="/kevlens-a-late-run-leaves-no-stack-trace/" data-label="a late run leaves no stack trace: building kevlens, part 1  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>A late run leaves no stack trace: building kevlens, part 1</span></li><li role="option" data-group="posts" data-href="/lumen-the-night-before-the-deadline/" data-label="the night before the deadline, i made the graph show its work  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>The night before the deadline, I made the graph show its work</span></li><li role="option" data-group="posts" data-href="/lumen-broke-when-i-used-it/" data-label="it worked, until i used it as a learner  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>It worked, until I used it as a learner</span></li><li role="option" data-group="posts" data-href="/lumen-a-tutor-that-remembers/" data-label="explaining it again will not help if the mistake is older  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>Explaining it again will not help if the mistake is older</span></li><li role="option" data-group="posts" data-href="/munshi-after-diwali/" data-label="“after diwali, pakka.” which diwali?  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>“After Diwali, pakka.” Which Diwali?</span></li><li role="option" data-group="posts" data-href="/building-u2md/" data-label="my coding agent kept re-reading the internet  posts" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>posts</span><span class="l" data-astro-cid-n5udgzh5>My coding agent kept re-reading the internet</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/kevlens" data-label="kevlens timing tests for qnx 8.0 repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>kevlens</span><span class="h" data-astro-cid-n5udgzh5>Timing tests for QNX 8.0</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/lumen" data-label="lumen a tutor that remembers repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>Lumen</span><span class="h" data-astro-cid-n5udgzh5>A tutor that remembers</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/TaskForge" data-label="taskforge distributed job processing repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>TaskForge</span><span class="h" data-astro-cid-n5udgzh5>Distributed job processing</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/u2md" data-label="u2md docs site → agent-ready markdown repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>u2md</span><span class="h" data-astro-cid-n5udgzh5>Docs site → agent-ready Markdown</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/LogForge" data-label="logforge centralized logging repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>LogForge</span><span class="h" data-astro-cid-n5udgzh5>Centralized logging</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/LLM_OBSERVATORY" data-label="llm observatory look inside language models repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>LLM Observatory</span><span class="h" data-astro-cid-n5udgzh5>Look inside language models</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/Munshi" data-label="munshi collect credit, keep the customer repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>Munshi</span><span class="h" data-astro-cid-n5udgzh5>Collect credit, keep the customer</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/TuiNime" data-label="tuinime anime in the terminal repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>TuiNime</span><span class="h" data-astro-cid-n5udgzh5>Anime in the terminal</span></li><li role="option" data-group="repos" data-href="https://github.com/CyberSarvesh/SimpleShell" data-label="simpleshell a shell from scratch repos" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>repos</span><span class="l" data-astro-cid-n5udgzh5>SimpleShell</span><span class="h" data-astro-cid-n5udgzh5>A shell from scratch</span></li><li role="option" data-group="actions" data-action="theme" data-label="toggle theme  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Toggle theme</span></li><li role="option" data-group="actions" data-action="email" data-label="copy email address sarveshmohite2005@gmail.com actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Copy email address</span><span class="h" data-astro-cid-n5udgzh5>sarveshmohite2005@gmail.com</span></li><li role="option" data-group="actions" data-href="https://github.com/CyberSarvesh" data-label="open github profile  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Open GitHub profile</span></li><li role="option" data-group="actions" data-href="https://www.linkedin.com/in/sarvesh-mohite-0a6344251/" data-label="open linkedin profile  actions" data-astro-cid-n5udgzh5><span class="g mono" data-astro-cid-n5udgzh5>actions</span><span class="l" data-astro-cid-n5udgzh5>Open LinkedIn profile</span></li></ul><p class="empty mono" hidden data-astro-cid-n5udgzh5>no such command. try “blog”.</p><div class="foot mono" data-astro-cid-n5udgzh5><span data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>↑</kbd><kbd data-astro-cid-n5udgzh5>↓</kbd> move</span><span data-astro-cid-n5udgzh5><kbd data-astro-cid-n5udgzh5>↵</kbd> run</span><span class="toast" aria-live="polite" data-astro-cid-n5udgzh5></span></div></div></dialog><script type="module" src="/_astro/Palette.astro_astro_type_script_index_0_lang.BbvCKBh0.js"></script><script type="module">function e(){let e=document.querySelectorAll(`.reveal:not(.in)`);if(!(`IntersectionObserver`in window)){e.forEach(e=>e.classList.add(`in`));return}let t=new IntersectionObserver(e=>{for(let n of e)n.isIntersecting&&(n.target.classList.add(`in`),t.unobserve(n.target))},{rootMargin:`0px 0px -8% 0px`,threshold:.08});e.forEach(e=>t.observe(e))}if(document.addEventListener(`astro:page-load`,e),!window.__glow&&matchMedia(`(pointer: fine)`).matches){window.__glow=!0;let e=0,t=0,n=0;window.addEventListener(`pointermove`,r=>{e=r.clientX,t=r.clientY,n||=requestAnimationFrame(()=>{document.documentElement.style.setProperty(`--mx`,e+`px`),document.documentElement.style.setProperty(`--my`,t+`px`),n=0})},{passive:!0})}</script></body></html><script type="module">function e(){let e=document.querySelector(`.prose`);if(!e)return;let t=document.querySelector(`.progress`),n=()=>{let n=e.getBoundingClientRect(),r=n.height-innerHeight*.6,i=Math.min(1,Math.max(0,-n.top/Math.max(r,1)));t.style.transform=`scaleX(${i})`};addEventListener(`scroll`,n,{passive:!0}),document.addEventListener(`astro:before-swap`,()=>removeEventListener(`scroll`,n),{once:!0}),n(),e.querySelectorAll(`pre`).forEach(e=>{if(e.parentElement?.classList.contains(`code`))return;let t=document.createElement(`div`);t.className=`code`,e.replaceWith(t),t.appendChild(e);let n=e.dataset.language;if(n&&n!==`plaintext`){let e=document.createElement(`span`);e.className=`lang`,e.textContent=n,t.appendChild(e)}let r=document.createElement(`button`);r.type=`button`,r.className=`copy`,r.textContent=`copy`,r.onclick=async()=>{try{await navigator.clipboard.writeText(e.innerText)}catch{}r.textContent=`copied ✓`,setTimeout(()=>r.textContent=`copy`,1400)},t.appendChild(r)});let r=[...document.querySelectorAll(`[data-toc]`)];if(!r.length)return;let i=new IntersectionObserver(e=>{for(let t of e)t.isIntersecting&&r.forEach(e=>e.classList.toggle(`on`,e.dataset.toc===t.target.id))},{rootMargin:`-15% 0px -75% 0px`});e.querySelectorAll(`h2[id], h3[id]`).forEach(e=>i.observe(e))}document.addEventListener(`astro:page-load`,e);</script>

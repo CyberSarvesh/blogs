@@ -2,6 +2,427 @@
 
 ---
 
+# One pump, 24 farmers and a power cut at 11 PM: building Paala on AWS
+
+URL: https://blog.sarveshmohite.me/paala-one-pump-24-farmers-on-aws/
+Published: 2026-12-21
+Tags: aws, serverless, hackathon, python
+
+> How I built Paala for Winter Hacks in four days: a frost model, an exact pump planner, spoken Hindi, and a serverless AWS backend that plans a whole village again when the power fails.
+
+It is a frost night in a village in Rajasthan. Twenty-four farmers share one water pump. Watering a field before the
+coldest hours can save the crop, because wet soil gives off heat through the night. But one pump cannot reach every
+field in time, and the power can fail at any moment.
+
+So a farmer has two bad choices. He can sleep and hope his turn comes, or he can stand in his field in the cold and wait.
+If the power fails while he is asleep, nobody tells him his time has changed.
+
+This is not something I made up for a hackathon. In January 2023, a farmer in Sikar district told
+[Gaon Connection](https://www.gaonconnection.com/english/rajasthan-coldwave-climate-change-agriculture-farmer-mustard-oilseed-production-price-hike-business-51585/)
+that the power sometimes stops six minutes after it comes on. In Ganganagar, where farmers water at night, villagers
+have died of snakebite on the way to their fields, [Mongabay India](https://india.mongabay.com/2022/12/energy-transition-offers-a-ray-of-hope-to-farmers-struggling-in-chilling-winter/)
+reported.
+
+**Paala** (पाला, Hindi for frost) is what I built for the AWS Winter Hacks hackathon, from 17 to 20 December. It tells each
+farmer one thing, in spoken Hindi: your turn is at 1:49, or cover your crop, or sleep well. When someone reports a power
+cut, it plans the whole night again and moves every farmer's alarm.
+
+- **Try it:** [main.d3a55xkl9cbkz7.amplifyapp.com](https://main.d3a55xkl9cbkz7.amplifyapp.com)
+- **Code:** [github.com/CyberSarvesh/paala](https://github.com/CyberSarvesh/paala)
+- **Demo video:** [youtu.be/Fo_Y3LqwIzU](https://youtu.be/Fo_Y3LqwIzU)
+
+This post covers the whole thing: the problem, the science, the planner, every AWS service and why it is there, the
+load test, and what does not work yet.
+
+![The opening of Paala: a farmer asleep in his hut, his potato field outside, and the question of whether he should sleep or wait](https://blog.sarveshmohite.me/media/paala/story-start.jpg)
+
+## The rules I set on day one
+
+I wrote two rules into the project before any code.
+
+**Never invent data, and label everything simulated.** The village is real (Kotputli, in Rajasthan) and the forecast is
+real. The 24 plot outlines were traced by eye from a satellite photo. The farmer names, crops and crop values are made
+up, and the site says so on every page. Every constant the model uses lives in one file, `config/assumptions.yaml`,
+with either a source link or the word `ASSUMPTION` next to it.
+
+**Never claim something that has not run.** If a number appears in the README, the video or this post, a script in the
+repository produced it. That rule cost me some nice headlines, as you will see further down.
+
+## What a farmer actually sees
+
+Paala has three pages, for three different people.
+
+| Page | Who it is for | What it shows |
+|---|---|---|
+| The story | A judge, or anyone new | One farmer's night, step by step. You cut the power yourself and watch what it does |
+| The farmer's page | A farmer, on a phone | One answer in big Hindi text, a button to hear it, and an alarm |
+| The village map | Whoever runs the pump | All 24 plots, the pump's night, and why each plot was chosen |
+
+The story follows Jagdish, a made-up potato farmer. At 6 PM his phone tells him his turn is at 12:19 AM, and he gets 102
+minutes of water. He sets an alarm and sleeps.
+
+At 11 PM the power fails. His 12:19 AM turn is no longer true. In the story, you press the button that reports the cut.
+
+![11 PM: the power fails and the pump stops, while Jagdish sleeps through it](https://blog.sarveshmohite.me/media/paala/power-cut.jpg)
+
+Paala sends that report to AWS, plans all 24 fields again, and moves his turn to 1:49 AM. His alarm moves to 1:34 AM by
+itself. The page shows a ghost of him standing beside a pump he cannot use yet, at about 3°C: that is where he would
+have been at 12:19 if nobody had told him.
+
+![Paala replans live on AWS: the new turn is 1:49 AM, the alarm moves, and Jagdish sleeps 90 minutes more](https://blog.sarveshmohite.me/media/paala/news.jpg)
+
+The part I care about most comes next. One pump cannot save every field, and Paala does not pretend it can. Sita, a
+neighbour, loses her turn because of the cut. She is told at 11 PM, while there is still time to cover her nursery
+with straw or cloth. A bad answer given early is worth more than a good answer that never comes.
+
+![The power cut cost Sita her turn, so Paala tells her early, while she can still cover her plants](https://blog.sarveshmohite.me/media/paala/sita.jpg)
+
+On the farmer's own page, the answer is the biggest thing on the screen. When it is time, the phone rings and shows
+one line: *जागिए! आपकी पानी की बारी रात 1:49 बजे है।* (Wake up! Your turn for water is at 1:49 AM.)
+
+![The farmer's phone at 1:34 AM: a full-screen alarm in Hindi with an I am awake button](https://blog.sarveshmohite.me/media/paala/wake-up.jpg)
+
+To be clear about the limits: the farmer's page is a web page. It does not send SMS. The alarm only rings while the page
+is open, so the phone has to stay on and charging. And Paala cannot detect a power cut by itself: somebody has to report
+it. In the demo, that is you.
+
+## The science: which fields will freeze tonight?
+
+A forecast gives one temperature for a whole area, at 2 metres above the ground. Crops sit lower, and on a clear, still
+night cold air drains downhill and pools in low spots. So two fields a few hundred metres apart can have different
+nights.
+
+Paala's frost model takes the hourly forecast from [Open-Meteo](https://open-meteo.com/) and adjusts it for each plot:
+
+```text
+field_temp = forecast_temp - 3.0 °C × stability × pooling_weight
+```
+
+- **Stability** is high on clear, calm nights and zero in the day: `(1 - cloud/100) × exp(-(wind / 2.5 m/s)²)`.
+- **Pooling weight** comes from each plot's height, using the Copernicus GLO-30 elevation model from the
+  [Registry of Open Data on AWS](https://registry.opendata.aws/copernicus-dem/). Lower plots get colder. The weights
+  average to zero across the village, so the model moves fields relative to each other without changing the village's
+  average.
+
+Then it turns temperatures into a **damage chance**. Forecasts are wrong by about 1.6 °C on average (published frost
+models report 1.5 to 1.7), so instead of a yes or no, each field gets a probability:
+
+```text
+damage_chance = Φ((critical_temp - forecast_low) / 1.6)
+```
+
+`Φ` is the normal distribution. A potato's critical temperature is about -1 °C. Fields with less than a 10% chance are
+marked safe, and nobody is woken up for them.
+
+### Where the science did not hold up
+
+I checked the terrain effect against NASA's ECOSTRESS satellite, which measures ground temperature from space. On five
+held-out nights, the model's median rank correlation with the satellite was **0.00**. Raw elevation alone scored 0.14.
+In other words, the cold-air pooling term did not predict which plots were colder.
+
+I also replayed January 2023, the frost that damaged potato and vegetable crops across north India. Station air
+temperatures fell to 0 °C or below on four station-nights. Neither the archived forecast nor my bias correction
+predicted any of them.
+
+Both results are in the README, and the terrain effect is labelled as an assumption. With 24 plots this close together,
+it only separates them by about 0.15 °C anyway. The forecast is the real weak spot, and that is worth knowing before
+anyone trusts a tool like this with a harvest.
+
+## The planner: who gets the pump?
+
+This is the part I am proudest of, and the part the AWS backend exists to run.
+
+### What a turn costs and what it is worth
+
+Each plot needs about 25 mm of water. The pump moves 40 m³ an hour, and every change of field costs 10 minutes of setup.
+So a plot's turn takes:
+
+```text
+minutes = area_m² × 0.025 m ÷ 40 m³/h × 60 + 10
+```
+
+Santosh's plot is 2,367 m², which works out to 99 minutes. On the map, his turn runs from 18:00 to 19:39.
+
+Watering lifts a crop's temperature by about 2 °C. (The FAO reports 1 to 4 °C; I chose the cautious end.) The **value**
+of a turn is the crop value it is expected to save:
+
+```text
+saved = crop_value × (P(damage if not watered) - P(damage if watered))
+```
+
+But there is a catch that a simple formula misses. Water only helps if it arrives *before* the cold does. If a plot's
+turn ends at 3 AM and the frost arrived at 2 AM, the water came too late. So the real function the planner maximises,
+`expected_saved`, is averaged over the forecast error: it counts a field as saved only when it would have been damaged
+without water, watering lifts it above the critical temperature, and the water arrived before the actual temperature
+got within a safety margin of that point.
+
+### Searching every possible night, exactly
+
+With one pump, 24 plots and a deadline for each, the question is: which plots, in which order? That is a scheduling
+problem, and the obvious approaches are wrong in obvious ways. Watering the coldest field first can waste the pump on a
+huge plot that will not finish in time. First come, first served ignores the frost entirely.
+
+Paala finds the **exact best answer**. The planner searches over *sets* of fields rather than orders. That works
+because of two properties of this problem: the value of a turn never grows when it finishes later, and the time a set
+of turns finishes does not depend on their order. So for each subset of fields, the planner only needs the best value
+and the pump time used. With 24 fields that is 2²⁴, about 16.7 million subsets, done with NumPy arrays one layer at a
+time. That is also why 24 is a hard limit: each extra plot doubles the work.
+
+Power cuts are part of the search, not an afterthought. A function called `wall_clock` turns "minutes of pumping" into
+"the time on the clock", pausing during every cut. So a plan is always for the night as it really is.
+
+On a simulated -2 °C night, this saves **₹1,29,075** of crop against **₹58,014** for watering the coldest field first:
+more than twice as much, with the same pump. The crop values are invented, but the comparison uses the same fields,
+the same night and the same scoring for both.
+
+![The village map: 24 traced plots on a satellite photo, coloured blue for gets water and yellow for cover the crop, with the pump's night as a timeline](https://blog.sarveshmohite.me/media/paala/village.jpg)
+
+### Replanning halfway through a night
+
+A replan is harder than a first plan, because some of the night has already happened. When a power cut arrives:
+
+- Fields that already finished are kept as done, with their old times.
+- A field that was halfway through keeps the minutes of water it already got, and only the rest is scheduled. If the
+  rest no longer fits, the field becomes "cover your crop".
+One more rule applies to every plan, not just replans: a farmer who missed out last night gets 25% extra weight tonight,
+so the same family does not lose every time. That is a values decision, not a technical one, and it is marked as an
+assumption. I wanted it written down where anyone could see it and argue with it.
+
+## How it runs on AWS
+
+Everything is in one AWS SAM template, `backend/template.yaml`, deployed to the Mumbai region (`ap-south-1`). There
+are no servers to run or patch.
+
+[![Paala's architecture: EventBridge Scheduler starts a Step Functions workflow of three Lambdas every hour; plans go to DynamoDB; the farmer's phone calls API Gateway and a Lambda that replans, with Polly speaking Hindi and S3 storing clips](https://blog.sarveshmohite.me/media/paala/architecture.svg)](https://blog.sarveshmohite.me/media/paala/architecture.svg)
+
+*Click the diagram to open it full size.*
+
+There are two paths through it. The **scheduled path** builds tonight's plan from the latest forecast, every hour in the
+evening. The **request path** answers farmers, and replans when the power fails.
+
+### EventBridge Scheduler: every hour, in India time
+
+```yaml
+ScheduleExpression: cron(0 15-23 * * ? *)
+ScheduleExpressionTimezone: Asia/Kolkata
+Input: '{"village_id": "kotputli", "mode": "live"}'
+```
+
+The plan starts at 3 PM India time and refreshes every hour until 11 PM, so it follows the latest forecast. EventBridge
+Scheduler supports time zones directly, so there is no UTC arithmetic, and no server sitting awake all day to fire a
+timer.
+
+### Step Functions: retries are configuration, not code
+
+The workflow has three steps, each a Lambda: **fetch** the forecast, run the **frost** model, and **plan** the pump and
+publish. The interesting part is what happens when something fails.
+
+```yaml
+FetchForecast:
+  Type: Task
+  Retry:
+    - ErrorEquals: [ForecastUnavailable, Lambda.ServiceException,
+                    Lambda.TooManyRequestsException, Lambda.SdkClientException]
+      IntervalSeconds: 30
+      MaxAttempts: 3
+      BackoffRate: 2
+  Catch:
+    - ErrorEquals: [States.ALL]
+      ResultPath: $.error
+      Next: MarkStale
+```
+
+The forecast is the only step that talks to the outside world, so it gets retries: after 30, 60 and 120 seconds. If it
+still fails, or any later step fails, the workflow does not leave the village with nothing. A fourth Lambda,
+`MarkStale`, keeps the last good plan up and marks it as old, so the farmer's page can say "this plan is from 6 PM"
+instead of pretending it is fresh. A stale plan that says it is stale is honest. An empty page is not.
+
+Every scheduled run I checked succeeded, in about 7.2 to 7.5 seconds end to end. I know that because Step Functions keeps the
+history of every execution, with the time of each step.
+
+### Lambda: five functions, one codebase
+
+All five functions run Python 3.13 from the same build. The pipeline functions get 512 MB and the API gets 1024 MB,
+because the planner is NumPy-heavy and Lambda gives more CPU with more memory.
+
+| Function | Does |
+|---|---|
+| Fetch | Gets the hourly forecast from Open-Meteo and saves it to S3 |
+| Frost | Turns the forecast into each plot's temperatures and damage chances |
+| Plan | Runs the planner, writes Hindi messages, saves the plan |
+| Stale | Keeps the last good plan and marks it as old |
+| API | Serves plans and fields, and replans on a power cut |
+
+The planner code knows nothing about Lambda. The same `build_plan` function runs in the tests, on my laptop and on AWS,
+which is why the 175 Python tests mean something.
+
+### DynamoDB: plans are never overwritten
+
+One table holds everything, with a partition key and a sort key:
+
+```text
+pk = VILLAGE#<id>
+sk = FIELDS                                the village's plots
+     NIGHT#<night>#PLAN#<version:06d>      one plan version, never overwritten
+     NIGHT#<night>#EVENT#<event key>       one saved power cut, written once
+```
+
+Dates and zero-padded version numbers sort as text, so a single descending query returns the latest plan for the
+latest night. Every version is kept, so the farmer can be told what changed and why.
+
+The hard problem is two power cuts reported at the same moment. Both replans read version 7 and both try to write
+version 8. Without care, one silently overwrites the other. The fix is a **conditional write**:
+
+```python
+self.db.put_item(TableName=self.table, Item=item,
+                 ConditionExpression="attribute_not_exists(sk)")
+```
+
+A version is written only if it does not exist yet. The loser gets a conflict, reloads the newest plan, and replans on
+top of it. Nobody's change is lost.
+
+Two more DynamoDB features did real work:
+
+- **The same power cut is saved once.** A cut is keyed by its start and end, so if the website sends it twice (a slow
+  network, a retry), the second request gets back the plan the first one made. That makes retries safe, which matters
+  later.
+- **Visitors' copies delete themselves.** When you try the demo, you get your own copy of the village, so you cannot
+  break it for the next judge. Each copy has an expiry time, and DynamoDB's TTL removes it after a day.
+
+The table is on-demand billing, encrypted, with point-in-time recovery switched on.
+
+### Polly and S3: speak once, reuse forever
+
+Not every farmer reads easily, so every message is also spoken, by Amazon Polly's neural Hindi voice, Kajal. If that
+voice is not offered in the region, it falls back to the standard voice, Aditi.
+
+Speech costs money and time, and the same sentence comes up again and again. So each clip is saved in S3 under a hash
+of the voice and the text:
+
+```python
+key = f"audio/{sha256((voice + text).encode()).hexdigest()[:32]}.mp3"
+```
+
+Before speaking, the API checks whether that file already exists. If it does, Polly is never called. The bucket blocks
+all public access, and the phone gets a pre-signed link that expires after an hour.
+
+### API Gateway: three routes and a budget guard
+
+The public API is an HTTP API with three routes:
+
+```text
+GET  /villages/{id}/plan                tonight's plan
+GET  /villages/{id}/fields/{field_id}   one farmer's answer and voice clip
+POST /villages/{id}/events              report a power cut, get the new plan
+```
+
+Every route is limited to 10 requests a second, with bursts of 20. That is my own cap, so a public demo link cannot
+turn into a surprise bill.
+
+### Amazon Location and Amplify
+
+The village map uses satellite imagery from **Amazon Location Service**, drawn with the open-source
+[MapLibre](https://maplibre.org/) library, with the 24 traced plots on top. The website itself is plain Vite and
+JavaScript, hosted on **AWS Amplify**. The farmer's page asks for a newer plan every minute while it is open.
+
+## The load test: 200 villages lose power at once
+
+A cold night does not hit one village. It hits a whole district, and one grid failure reaches many villages in the
+same minute. So the question for the backend is not "can it replan one village?" but "what happens when hundreds
+replan at once?"
+
+Three design choices are meant to answer that:
+
+- Villages do not share data. Each has its own DynamoDB key, and the API keeps no state between requests, so replans
+  for different villages run side by side.
+- Two changes to the same village cannot overwrite each other, thanks to the conditional write.
+- The same power cut sent twice is applied once, so the website can safely try again when the service is busy.
+
+`backend/load_test.py` makes a fresh copy of the village for each simulated village, cuts the power in all of them,
+checks every answer, and reports how long each took. Every simulated village has the same night, so every correct
+answer must be the same plan, and the test checks that too. I ran it on the live AWS service
+on 20 December, 5 at once and then 8 more each second, with no retries.
+
+![The real load test output: 197 of 200 villages replanned correctly, 3 refused with HTTP 503, 0 wrong answers](https://blog.sarveshmohite.me/media/paala/load-test.jpg)
+
+| Simulated villages | Plots | Replanned correctly | Refused (HTTP 503) | Wrong plans | Time for a new plan |
+|---|---|---|---|---|---|
+| 200 | 4,800 | 197 | 3 | **0** | 169 ms typical, 95% within 3.2 s, slowest 21 s |
+
+It was not 200 out of 200, and I did not want to hide that. CloudWatch shows exactly what happened: 3 Lambda throttles,
+and a peak of **10 functions running at once** in the same minute. New AWS accounts can run only 10 Lambdas at the same
+time. The planner was not the limit; the account was. The longest a function ran was 923 ms, and there were zero
+function errors.
+
+Two things make this less bad than it sounds. None of the 200 villages got a *wrong* plan, which is the failure that
+would actually hurt a farmer. And the three refusals are exactly what the "same power cut sent twice is applied once"
+design is for: the real website tries again, safely. The load test deliberately did not, so the number is honest.
+
+The fix is not code. It is asking AWS for a higher concurrency limit, which a real deployment would do on day one.
+
+## How I built it
+
+I built Paala alone, with two AI coding tools: [Kiro](https://kiro.dev) and [Claude Code](https://claude.com/claude-code).
+The project is split into small work orders, each with a written report, in `crew/orders/` and `crew/reports/`. The
+honesty rules above are part of every order. A tool that writes code fast will also write a confident wrong number
+fast, so every result had to come with the command that produced it.
+
+The test suite has 175 Python tests and 55 web tests. Some of them check the AWS template itself: the constants in
+`template.yaml`, like the API rate limit, must match `config/assumptions.yaml`, so the documentation cannot drift from
+what is deployed.
+
+The first version was a technical dashboard: a map, a timeline and a table. It worked, and nobody would have cared.
+What changed it was asking what a farmer would actually want at 11 PM, and the answer was one sentence. The story page,
+the big Hindi text and the moving alarm all came from that question. The algorithm was the easy part. Turning a
+24-field plan into a sentence a tired farmer can trust was the hard part.
+
+## What AWS did well, and what I would change
+
+**What worked well:**
+
+- **Step Functions** made failure handling readable. The retry and fallback policy is a few lines of configuration, and
+  the execution history showed me each step's timing without any logging code.
+- **DynamoDB conditional writes** solved the hardest correctness problem in one line.
+- **EventBridge Scheduler's time zones** meant "3 PM India time" was written as "3 PM India time".
+- **SAM** kept the whole backend in one file I can review in Git and deploy again the same way.
+
+**What I would change:**
+
+- **The concurrency limit was invisible until it hurt.** Nothing at deploy time said "this account can run 10
+  functions at once". I found it with a load test and a CloudWatch graph.
+- **API Gateway's 503 looked like a crash.** When Lambda was throttled, users got a plain 503. A 429, or a message
+  naming the limit, would have saved me some time.
+- **Polly has no Rajasthani or Marwari voice.** Hindi works, but the farmers I designed for often speak something else
+  at home.
+
+## What is simulated, and what is next
+
+To be precise about what is real:
+
+| Real | Simulated or assumed |
+|---|---|
+| The village location and satellite map | The 24 plot outlines (traced by eye) |
+| Tonight's forecast, refreshed every hour | The frost night in the demo (shifted to -2 °C) |
+| The planner and every replan, live on AWS | Farmer names, crops and crop values |
+| The Hindi voice | The terrain effect (did not pass the satellite check) |
+| The 200-village load test | The pump's position and flow rate |
+
+No farmer has used Paala yet. That is the honest next step, and the most important one. After that:
+
+- **Phone calls or SMS instead of a web page**, so the alarm does not depend on a phone staying awake all night.
+- **Detecting power cuts automatically**, for example from a cheap sensor on the pump, instead of waiting for a report.
+- **A native speaker checking every Hindi message**, and other languages after that.
+- **A better forecast.** The model missed the January 2023 frost, and no planner can fix a forecast that misses the cold.
+
+Paala cannot stop the frost. What it can do is make sure every farmer on a frost night gets an answer, and that nobody
+has to stand in the cold to find out.
+
+If you have worked on irrigation, rural power or frost forecasting in India, I would love to hear what I got wrong.
+The code is on [GitHub](https://github.com/CyberSarvesh/paala), and the demo is
+[live](https://main.d3a55xkl9cbkz7.amplifyapp.com).
+
+---
+
 # What I got wrong, and wrote down: building kevlens, part 2
 
 URL: https://blog.sarveshmohite.me/kevlens-what-i-got-wrong-and-wrote-down/
