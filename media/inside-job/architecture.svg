@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-labelledby="t d">
+  <title id="t">Inside Job's architecture</title>
+  <desc id="d">The Foreman takes an open issue from SonarQube Cloud. Each case then runs as one Omega workflow of seven steps: fix, deal, commit, submit, judge, reveal and settle. Tirion writes the fix. If the coin says so, the Mole breaks it. Commit posts a hash to a public GitHub issue and reveal posts the truth there later. Submit opens a pull request in the arena copy, and the project's tests, the SonarQube gate and the Inspector judge it. Settle scores the case and may merge a genuine fix into the target fork, but only once that class has earned it. Every step saves a checkpoint to disk, and a script restarts the process if it dies.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a5b0bd"/></marker>
+    <style>
+      text { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #e6edf3; }
+      .n { font-size: 19.5px; font-weight: 650; }
+      .s { font-size: 15.5px; fill: #a5b0bd; }
+      .e { font-size: 14.5px; fill: #94a0ae; }
+      .box { fill: #141a22; stroke: #2a3442; stroke-width: 1.5; rx: 10; }
+      .key { fill: #12231a; stroke: #3fdc6f; stroke-width: 1.5; rx: 10; }
+      .store { fill: #161b24; stroke: #4c7bd9; stroke-width: 1.5; rx: 10; }
+      .mole { fill: #241416; stroke: #f0605d; stroke-width: 1.5; rx: 10; }
+      .wait { fill: #221c10; stroke: #e3b341; stroke-width: 1.5; stroke-dasharray: 6 5; rx: 10; }
+      .ln { stroke: #a5b0bd; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+    </style>
+  </defs>
+  <rect width="1200" height="760" fill="#0f1319"/>
+
+  <rect class="box" x="40" y="40" width="310" height="84"/>
+  <text class="n" x="56" y="74">Foreman</text>
+  <text class="s" x="56" y="98">picks an open SonarQube issue</text>
+  <rect class="store" x="364" y="40" width="634" height="84"/>
+  <text class="n" x="380" y="74">Public night log (one GitHub issue)</text>
+  <text class="s" x="380" y="98">first the hash, then the truth and the salt</text>
+  <rect class="box" x="1012" y="40" width="148" height="84"/>
+  <text class="n" x="1028" y="74">Report</text>
+  <text class="s" x="1028" y="98">for the morning</text>
+
+  <rect x="24" y="186" width="1152" height="150" rx="14" fill="none" stroke="#3fdc6f" stroke-width="1.5" stroke-opacity=".55"/>
+  <text class="s" x="190" y="214" style="fill:#3fdc6f">One case = one Omega workflow</text>
+  <rect class="key" x="40" y="232" width="148" height="84"/><text class="n" x="56" y="266">1 fix</text><text class="s" x="56" y="290">make the patch</text>
+  <rect class="key" x="202" y="232" width="148" height="84"/><text class="n" x="218" y="266">2 deal</text><text class="s" x="218" y="290">flip the coin</text>
+  <rect class="key" x="364" y="232" width="148" height="84"/><text class="n" x="380" y="266">3 commit</text><text class="s" x="380" y="290">lock the truth</text>
+  <rect class="key" x="526" y="232" width="148" height="84"/><text class="n" x="542" y="266">4 submit</text><text class="s" x="542" y="290">open a PR</text>
+  <rect class="key" x="688" y="232" width="148" height="84"/><text class="n" x="704" y="266">5 judge</text><text class="s" x="704" y="290">three checks</text>
+  <rect class="key" x="850" y="232" width="148" height="84"/><text class="n" x="866" y="266">6 reveal</text><text class="s" x="866" y="290">show the truth</text>
+  <rect class="key" x="1012" y="232" width="148" height="84"/><text class="n" x="1028" y="266">7 settle</text><text class="s" x="1028" y="290">score, decide</text>
+
+  <path class="ln" d="M114 124V230"/>
+  <path class="ln" d="M438 232V126"/>
+  <path class="ln" d="M924 232V126"/>
+  <path class="ln" d="M1086 232V126"/>
+  <path class="ln" d="M188 274H201"/><path class="ln" d="M350 274H363"/><path class="ln" d="M512 274H525"/>
+  <path class="ln" d="M674 274H687"/><path class="ln" d="M836 274H849"/><path class="ln" d="M998 274H1011"/>
+
+  <rect class="box" x="40" y="400" width="148" height="84"/><text class="n" x="56" y="434">Tirion</text><text class="s" x="56" y="458">the Fixer</text>
+  <rect class="mole" x="202" y="400" width="148" height="84"/><text class="n" x="218" y="434">The Mole</text><text class="s" x="218" y="458">breaks the fix</text>
+  <rect class="store" x="526" y="400" width="148" height="84"/><text class="n" x="542" y="434">Arena copy</text><text class="s" x="542" y="458">never merged</text>
+  <rect class="box" x="688" y="400" width="310" height="112"/>
+  <text class="n" x="704" y="432">Project's tests</text>
+  <text class="n" x="704" y="462">SonarQube gate</text>
+  <text class="n" x="704" y="492">Inspector</text><text class="s" x="800" y="492">not told about the Mole</text>
+  <rect class="wait" x="1012" y="400" width="148" height="84"/><text class="n" x="1028" y="434">Target fork</text><text class="s" x="1028" y="458">merge if earned</text>
+  <path class="ln" d="M114 316V398"/><path class="ln" d="M276 316V398"/><path class="ln" d="M600 316V398"/>
+  <path class="ln" d="M762 316V398"/><path class="ln" d="M1086 316V398"/>
+
+  <rect class="store" x="40" y="570" width="634" height="84"/>
+  <text class="n" x="56" y="604">On disk, after every step</text>
+  <text class="s" x="56" y="628">Omega checkpoint, case record, hash-chained run log</text>
+  <rect class="box" x="688" y="570" width="472" height="84"/>
+  <text class="n" x="704" y="604">Restart script</text>
+  <text class="s" x="704" y="628">if the process dies, start it again with the same run id</text>
+  <path class="ln" d="M438 336V568"/>
+  <path class="ln" d="M688 612H676"/>
+
+  <rect class="key" x="40" y="700" width="22" height="16"/><text class="e" x="72" y="713">workflow step</text>
+  <rect class="store" x="200" y="700" width="22" height="16"/><text class="e" x="232" y="713">keeps a record</text>
+  <rect class="mole" x="370" y="700" width="22" height="16"/><text class="e" x="402" y="713">plants bugs</text>
+  <rect class="wait" x="520" y="700" width="22" height="16"/><text class="e" x="552" y="713">did not happen in the official run</text>
+</svg>
